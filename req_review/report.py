@@ -1,0 +1,453 @@
+"""Формирование отчёта (Markdown) и машиночитаемой выгрузки (JSON)."""
+from __future__ import annotations
+
+import json
+from collections import Counter, defaultdict
+from dataclasses import asdict, dataclass
+from datetime import datetime
+
+from .criteria import (BY_CODE, INDIVIDUAL, INDIVIDUAL_CODES, SET, SEVERITY_ICON, SEVERITY_RU,
+                       TEST_BLOCKING)
+from .llm import LLMStats
+from .loader import Document
+from .pipeline import KINDS_RU, Evidence, Finding, ReviewResult
+
+VERDICT_ICON = {"Нет": "❌", "Условно": "⚠️", "Да": "✅"}
+SEV_ORDER = {"critical": 0, "major": 1, "minor": 2}
+
+
+@dataclass
+class RunMeta:
+    started: datetime
+    finished: datetime
+    model: str
+    agent_version: str
+    command: str
+    input_display: str
+    stats: LLMStats
+    batch_size: int
+    verify: bool
+
+
+# --------------------------------------------------------------------------- #
+def _cell(s: str | None) -> str:
+    return (s or "").replace("|", "\\|").replace("\n", " ").strip()
+
+
+def _trunc(s: str, n: int) -> str:
+    s = (s or "").strip()
+    return s if len(s) <= n else s[: n - 1].rstrip() + "…"
+
+
+def _q(s: str, n: int = 300) -> str:
+    return f"«{_trunc(s, n)}»"
+
+
+def _r(rid: str) -> str:
+    return f"[{rid}](#{rid.lower()})"
+
+
+def _d(did: str) -> str:
+    return f"[{did}](#{did.lower()})"
+
+
+def _ranges(nums: list[int]) -> str:
+    nums = sorted(set(nums))
+    out, i = [], 0
+    while i < len(nums):
+        j = i
+        while j + 1 < len(nums) and nums[j + 1] == nums[j] + 1:
+            j += 1
+        out.append(str(nums[i]) if i == j else f"{nums[i]}–{nums[j]}")
+        i = j + 1
+    return ", ".join(out)
+
+
+def _duration(sec: float) -> str:
+    sec = int(round(sec))
+    return f"{sec // 60} мин {sec % 60} с" if sec >= 60 else f"{sec} с"
+
+
+def _num(n: int) -> str:
+    return f"{n:,}".replace(",", " ")
+
+
+def _sev(f: Finding) -> str:
+    return f"{SEVERITY_ICON[f.severity]} {SEVERITY_RU[f.severity]}"
+
+
+def _crit(code: str, with_source: bool = False) -> str:
+    c = BY_CODE[code]
+    return f"{c.code} — {c.name}" + (f" ({c.source})" if with_source else "")
+
+
+def _evidence(doc: Document, e: Evidence) -> str:
+    if e.match == "none":
+        where = "место не подтверждено" + (f" (модель указала {doc.ref(e.start, e.end)})" if e.start else "")
+        return f"{where}: {_q(e.quote, 300)} — *цитата не найдена в документе дословно*"
+    mark = " ≈" if e.match == "fuzzy" else ""
+    return f"{doc.ref(e.start, e.end)}: {_q(e.quote, 300)}{mark}"
+
+
+def _place(doc: Document, f: Finding) -> str:
+    e = next((e for e in f.evidence if e.match != "none"), None)
+    return doc.ref(e.start, e.end, section=False) if e else "—"
+
+
+# --------------------------------------------------------------------------- #
+class _Renderer:
+    def __init__(self, doc: Document, res: ReviewResult, meta: RunMeta):
+        self.doc, self.res, self.meta = doc, res, meta
+        self.out: list[str] = []
+        self.reqs = {r.id: r for r in res.requirements}
+        self.counted = [f for f in res.findings if f.counted]
+        self.unique = [f for f in res.findings if f.unique]
+        self.by_req: dict[str, list[Finding]] = defaultdict(list)
+        self.mentions: dict[str, list[Finding]] = defaultdict(list)
+        for f in self.counted:
+            if f.scope == "requirement":
+                self.by_req[f.requirements[0]].append(f)
+                for rid in f.requirements[1:]:
+                    self.mentions[rid].append(f)
+            else:
+                for rid in f.requirements:
+                    self.mentions[rid].append(f)
+
+    def w(self, *lines: str) -> None:
+        self.out.extend(lines)
+
+    # ------------------------------------------------------------------ main
+    def render(self) -> str:
+        s = self.res.synthesis
+        crit = sum(f.severity == "critical" for f in self.unique)
+        self.w("# Отчёт о проверке требований", "",
+               f"> **Документ:** {self.doc.title} · **Требований:** {len(self.res.requirements)} · "
+               f"**Уникальных нарушений:** {len(self.unique)} (критичных: {crit}) · "
+               f"**Начинать разработку:** {VERDICT_ICON[s.dev]} {s.dev} · "
+               f"**Тестирование:** {VERDICT_ICON[s.test]} {s.test}", "",
+               "Отчёт сформирован агентом автоматически; ссылки «строка N» указывают на строки проверяемого "
+               "документа, цитаты приведены дословно.", "")
+        self.toc()
+        self.passport()
+        self.segmentation()
+        self.per_requirement()
+        self.set_level()
+        self.summary()
+        self.verdict()
+        self.appendices()
+        return "\n".join(self.out).rstrip() + "\n"
+
+    def toc(self) -> None:
+        self.w("**Содержание:** [1. Паспорт прогона](#1-паспорт-прогона) · "
+               "[2. Нарезка требований](#2-нарезка-требований) · "
+               "[3. Проверка каждого требования](#3-проверка-каждого-требования) · "
+               "[4. Проверка набора требований](#4-проверка-набора-требований) · "
+               "[5. Сводка](#5-сводка) · [6. Итог](#6-итог) · [Приложения](#приложения)", "")
+
+    # ------------------------------------------------------------- passport
+    def passport(self) -> None:
+        m, doc = self.meta, self.doc
+        tz = m.started.strftime("%z")
+        tz = f"UTC{tz[:3]}:{tz[3:]}" if tz else ""
+        size = f"{doc.pages} стр., {doc.line_count} строк текста" if doc.pages else f"{doc.line_count} строк"
+        st = m.stats
+        stages = "эвристики → нарезка → проверка требований (пакеты по {}) → проверка набора → {}итог".format(
+            m.batch_size, "самопроверка замечаний → " if m.verify else "")
+        self.w("## 1. Паспорт прогона", "",
+               "| Параметр | Значение |", "| :--- | :--- |",
+               f"| Документ | **{_cell(doc.title)}** |",
+               f"| Файл | `{_cell(m.input_display)}` ({doc.fmt}, {size}) |",
+               f"| SHA-256 файла | `{doc.sha256}` |",
+               f"| Дата и время прогона | {m.started.strftime('%Y-%m-%d %H:%M:%S')} {tz} |",
+               f"| Модель | {_cell(m.model)} |",
+               f"| Версия агента | {_cell(m.agent_version)} |",
+               "| Критерии | ISO/IEC/IEEE 29148:2018 п. 5.2.5, 5.2.6 (язык — п. 5.2.7); IEEE Std 830-1998 п. 4.3 "
+               "(расшифровка — [приложение Г](#приложение-г-критерии-проверки)) |",
+               f"| Этапы | {stages} |",
+               f"| Обращений к LLM | {st.calls} (HTTP-запросов: {st.http_requests}, повторов: {st.retries}); "
+               f"токенов: вход {_num(st.input_tokens)}, выход {_num(st.output_tokens)} |",
+               f"| Длительность | {_duration((m.finished - m.started).total_seconds())} |",
+               f"| Команда запуска | `{_cell(m.command)}` |")
+        if self.res.warnings:
+            self.w(f"| Предупреждения | {len(self.res.warnings)} — см. [приложение Д]"
+                   f"(#приложение-д-предупреждения-прогона) |")
+        self.w("")
+
+    # --------------------------------------------------------- segmentation
+    def segmentation(self) -> None:
+        reqs = self.res.requirements
+        with_id = sum(1 for r in reqs if r.doc_id)
+        content = len([ln for ln in self.doc.lines if ln.text.strip() and not ln.is_heading])
+        uncovered = len(self.res.uncovered)
+        src = ("строкам исходного файла" if self.doc.fmt in ("Markdown", "Текст")
+               else "строкам текста, извлечённого из файла (с номером страницы для PDF)")
+        self.w("## 2. Нарезка требований", "",
+               f"Агент выделил **{len(reqs)}** требований: {with_id} — с идентификатором из документа, "
+               f"{len(reqs) - with_id} — без номера в документе (им присвоены идентификаторы R-…, "
+               f"исходная цитата сохранена). Номера строк соответствуют {src}. "
+               f"Строк документа вне нарезки (без заголовков, пустых строк и шапок таблиц): {uncovered} "
+               f"из {content} — перечислены в [приложении Б](#приложение-б-строки-вне-нарезки).", "",
+               "| ID в отчёте | ID в документе | Место в документе | Тип | Краткая формулировка | Цитата |",
+               "| :--- | :--- | :--- | :--- | :--- | :--- |")
+        for r in reqs:
+            self.w(f"| {_r(r.id)} | {_cell(r.doc_id) or '— (нет)'} | {_cell(self.doc.ref(r.start, r.end))} | "
+                   f"{KINDS_RU.get(r.kind, r.kind)} | {_cell(r.summary)} | {_cell(_q(r.quote, 160))} |")
+        self.w("")
+
+    # -------------------------------------------------------- per requirement
+    def _mark(self, rid: str, code: str) -> str:
+        rr = self.res.req_results.get(rid)
+        if rr is None or not rr.checked:
+            return "❔"
+        fs = [f for f in self.by_req.get(rid, []) if f.criterion == code]
+        if fs:
+            worst = min(fs, key=lambda f: SEV_ORDER[f.severity])
+            return SEVERITY_ICON[worst.severity]
+        return "—" if code in rr.na else "✅"
+
+    def per_requirement(self) -> None:
+        self.w("## 3. Проверка каждого требования", "",
+               "### 3.1. Матрица оценок", "",
+               "Легенда: ✅ — соответствует; 🔴 критичный, 🟠 существенный, 🟡 незначительный дефект; "
+               "— неприменимо; ❔ — не проверено. Коды критериев: "
+               + "; ".join(f"**{c.code}** — {c.name}" for c in INDIVIDUAL) + ".", "",
+               "| Треб. | " + " | ".join(INDIVIDUAL_CODES) + " | Дефектов |",
+               "| :--- | " + " | ".join(":---:" for _ in INDIVIDUAL_CODES) + " | :---: |")
+        for r in self.res.requirements:
+            n = len(self.by_req.get(r.id, []))
+            self.w(f"| {_r(r.id)} | " + " | ".join(self._mark(r.id, c) for c in INDIVIDUAL_CODES)
+                   + f" | {n or '—'} |")
+        self.w("", "### 3.2. Замечания по требованиям", "")
+        for r in self.res.requirements:
+            rr = self.res.req_results.get(r.id)
+            head = f"{r.id} · {r.doc_id}" if r.doc_id else f"{r.id} · без номера в документе"
+            self.w(f'<a id="{r.id.lower()}"></a>', "", f"#### {head} — {_trunc(r.summary, 90)}", "",
+                   f"*{self.doc.ref(r.start, r.end)} · {KINDS_RU.get(r.kind, r.kind)}*", "",
+                   f"> {_trunc(r.quote, 600)}", "")
+            if rr is None or not rr.checked:
+                self.w("❔ Требование не проверено (см. предупреждения прогона).", "")
+                continue
+            fs = sorted(self.by_req.get(r.id, []), key=lambda f: (SEV_ORDER[f.severity], f.id))
+            if not fs:
+                self.w("✅ Дефектов не выявлено.", "")
+            for f in fs:
+                self.finding(f)
+            if rr.rewrite:
+                self.w("**Предлагаемая формулировка:**", "", f"> {_trunc(rr.rewrite, 1500)}", "")
+            others = [f for f in self.mentions.get(r.id, [])]
+            if others:
+                self.w("Требование упоминается также в замечаниях: "
+                       + ", ".join(f"{_d(f.id)} ({_trunc(f.title, 60)})" for f in others) + ".", "")
+
+    def finding(self, f: Finding, show_reqs: bool = False) -> None:
+        dup = f" · дубликат {_d(f.duplicate_of)}" if f.duplicate_of else ""
+        self.w(f'<a id="{f.id.lower()}"></a>',
+               f"**{f.id}** · {_sev(f)} · **{_crit(f.criterion)}** ({BY_CODE[f.criterion].source}){dup}  ",
+               f"**{f.title}.** {f.description}", "")
+        ev = f.evidence
+        if len(ev) == 1:
+            self.w(f"- **Где:** {_evidence(self.doc, ev[0])}")
+        else:
+            self.w("- **Где:**")
+            for e in ev:
+                self.w(f"  - {_evidence(self.doc, e)}")
+        reqs = f.requirements if show_reqs else f.requirements[1:]
+        if reqs:
+            label = "Затронутые требования" if show_reqs else "Связанные требования"
+            self.w(f"- **{label}:** " + ", ".join(_r(x) for x in reqs))
+        if f.recommendation:
+            self.w(f"- **Как исправить:** {f.recommendation}")
+        if f.status == "confirmed":
+            note = "подтверждено"
+            if f.original_severity:
+                note += f", серьёзность изменена с «{SEVERITY_RU[f.original_severity]}»"
+            self.w(f"- **Самопроверка:** {note}" + (f" — {f.verify_note}" if f.verify_note else ""))
+        elif f.status == "unverified" and self.meta.verify:
+            self.w("- **Самопроверка:** вердикт не получен")
+        self.w("")
+
+    # ------------------------------------------------------------------ set
+    def set_level(self) -> None:
+        icon = {"ok": "✅ Соответствует", "issue": "❌ Есть нарушения", "unknown": "❔ Не оценено"}
+        self.w("## 4. Проверка набора требований", "",
+               "Оценка документа целиком по характеристикам набора требований (ISO/IEC/IEEE 29148:2018 п. 5.2.6, "
+               "IEEE Std 830-1998 п. 4.3).", "",
+               "| Код | Критерий | Источник | Вердикт | Обоснование |", "| :--- | :--- | :--- | :--- | :--- |")
+        for v in self.res.set_verdicts:
+            c = BY_CODE[v.criterion]
+            n = sum(1 for f in self.counted if f.scope == "set" and f.criterion == v.criterion)
+            refs = f" (замечаний: {n})" if n else ""
+            self.w(f"| {c.code} | {c.name} | {c.source} | {icon.get(v.status, v.status)}{refs} | {_cell(v.comment)} |")
+        self.w("")
+        set_fs = sorted([f for f in self.counted if f.scope == "set"], key=lambda f: (SEV_ORDER[f.severity], f.id))
+        self.w("### Замечания к набору требований", "")
+        if not set_fs:
+            self.w("Замечаний уровня набора нет.", "")
+        for f in set_fs:
+            self.finding(f, show_reqs=True)
+
+    # -------------------------------------------------------------- summary
+    def summary(self) -> None:
+        reqs = self.res.requirements
+        rr = self.res.req_results
+        n_unchecked = sum(1 for r in reqs if not (rr.get(r.id) and rr[r.id].checked))
+        n_def = sum(1 for r in reqs if self.by_req.get(r.id))
+        sev = Counter(f.severity for f in self.unique)
+        dups = sum(1 for f in self.counted if f.duplicate_of)
+        rejected = sum(1 for f in self.res.findings if f.status == "rejected")
+        n_set = sum(1 for f in self.counted if f.scope == "set")
+        self.w("## 5. Сводка", "",
+               "| Показатель | Значение |", "| :--- | :--- |",
+               f"| Требований выделено | {len(reqs)} |",
+               f"| Требований с дефектами | {n_def} |",
+               f"| Требований без дефектов | {len(reqs) - n_def - n_unchecked} |")
+        if n_unchecked:
+            self.w(f"| Не проверено (ошибки модели) | {n_unchecked} |")
+        self.w(f"| Нарушений всего | {len(self.counted)} (к отдельным требованиям: {len(self.counted) - n_set}, "
+               f"к набору: {n_set}) |",
+               f"| Уникальных нарушений (без дубликатов) | {len(self.unique)} — 🔴 критичных: {sev['critical']}, "
+               f"🟠 существенных: {sev['major']}, 🟡 незначительных: {sev['minor']} |",
+               f"| Дубликатов (тот же дефект у другого требования) | {dups} |",
+               f"| Отклонено самопроверкой | {rejected if self.meta.verify else 'самопроверка отключена'} |",
+               f"| Сигналов эвристик | {len(self.res.signals)} |", "")
+
+        self.w("### Нарушения по критериям", "",
+               "| Критерий | Источник | Всего | 🔴 | 🟠 | 🟡 |", "| :--- | :--- | :---: | :---: | :---: | :---: |")
+        by_c: dict[str, Counter] = defaultdict(Counter)
+        for f in self.unique:
+            by_c[f.criterion][f.severity] += 1
+        for c in INDIVIDUAL + SET:
+            cnt = by_c.get(c.code)
+            if cnt:
+                self.w(f"| {c.code} — {c.name} | {c.source} | {sum(cnt.values())} | {cnt['critical'] or ''} | "
+                       f"{cnt['major'] or ''} | {cnt['minor'] or ''} |")
+        self.w("")
+
+        crit = sorted([f for f in self.unique if f.severity == "critical"],
+                      key=lambda f: (f.criterion not in TEST_BLOCKING, f.id))
+        self.w("### Критичные дефекты", "")
+        if not crit:
+            self.w("Критичных дефектов не выявлено.", "")
+            return
+        self.w("Непроверяемые, противоречивые, неполные и иные формулировки, блокирующие разработку или "
+               "тестирование:", "",
+               "| ID | Требования | Тип дефекта | Место | Суть |", "| :--- | :--- | :--- | :--- | :--- |")
+        for f in crit:
+            reqs_s = ", ".join(_r(x) for x in f.requirements) or "набор"
+            self.w(f"| {_d(f.id)} | {reqs_s} | {BY_CODE[f.criterion].defect} ({f.criterion}) | "
+                   f"{_cell(_place(self.doc, f))} | {_cell(f.title)} |")
+        self.w("")
+
+    # -------------------------------------------------------------- verdict
+    def verdict(self) -> None:
+        s = self.res.synthesis
+        self.w("## 6. Итог", "",
+               "| Вопрос | Ответ | Обоснование |", "| :--- | :--- | :--- |",
+               f"| Можно ли начинать разработку? | {VERDICT_ICON[s.dev]} **{s.dev}** | {_cell(s.dev_rationale)} |",
+               f"| Можно ли начинать тестирование (проектирование тестов)? | {VERDICT_ICON[s.test]} **{s.test}** | "
+               f"{_cell(s.test_rationale)} |", "",
+               "*Правило вердикта: есть подтверждённые критичные дефекты — «Нет»; только существенные — "
+               "«Условно» (старт с явными допущениями); иначе — «Да». Для тестирования учитываются дефекты "
+               "проверяемости, однозначности, полноты, корректности и непротиворечивости.*", "")
+        if s.summary:
+            self.w(s.summary, "")
+        self.w("### Что исправить в первую очередь", "")
+        if not s.top_fixes:
+            self.w("Исправлений не требуется.", "")
+        for i, fx in enumerate(s.top_fixes, 1):
+            ids = fx.get("finding_ids") or []
+            self.w(f"{i}. {fx['action']}" + (f" — закрывает {', '.join(_d(x) for x in ids)}" if ids else ""))
+        self.w("")
+
+    # ------------------------------------------------------------ appendices
+    def appendices(self) -> None:
+        doc = self.doc
+        self.w("## Приложения", "", "### Приложение А. Автоматические сигналы (эвристики)", "",
+               "Детерминированная проверка без LLM по словарям ISO/IEC/IEEE 29148:2018 п. 5.2.7. Сигналы — "
+               "подсказки для модели, а не нарушения: в нарушения попадает только то, что подтвердила проверка.", "")
+        groups: dict[tuple[str, str, str], list] = defaultdict(list)
+        for sgl in self.res.signals:
+            groups[(sgl.rule, sgl.message, sgl.criterion)].append(sgl)
+        if not groups:
+            self.w("Сигналов нет.", "")
+        else:
+            self.w("| Сигнал | Критерий | Строки | Найдено |", "| :--- | :--- | :--- | :--- |")
+            for (rule, msg, crit), items in groups.items():
+                lines = [n for s_ in items for n in range(s_.start, s_.end + 1)] \
+                    if rule != "id_gap" else [s_.start for s_ in items]
+                found = list(dict.fromkeys(m for s_ in items for m in s_.matches))
+                self.w(f"| {msg} | {crit} | {_ranges(lines)} | {_cell(', '.join(found[:10]))}"
+                       f"{' …' if len(found) > 10 else ''} |")
+            self.w("")
+
+        self.w("### Приложение Б. Строки вне нарезки", "")
+        if not self.res.uncovered:
+            self.w("Все содержательные строки документа вошли в выделенные требования.", "")
+        else:
+            self.w("Содержательные строки, не вошедшие ни в одно требование (служебные поля, шаблонные разделы и т. п.). "
+                   "Их незаполненность и полнота оцениваются на уровне набора.", "")
+            for no in self.res.uncovered[:80]:
+                self.w(f"- {doc.ref(no)}: {_q(doc.line(no).text, 140)}")
+            if len(self.res.uncovered) > 80:
+                self.w(f"- … и ещё {len(self.res.uncovered) - 80}")
+            self.w("")
+
+        self.w("### Приложение В. Замечания, отклонённые самопроверкой", "")
+        rej = [f for f in self.res.findings if f.status == "rejected"]
+        if not self.meta.verify:
+            self.w("Самопроверка отключена (--no-verify).", "")
+        elif not rej:
+            self.w("Отклонённых замечаний нет.", "")
+        else:
+            self.w("Показаны для прозрачности; в подсчёты не входят.", "",
+                   "| ID | Требования | Критерий | Замечание | Причина отклонения |", "| :--- | :--- | :--- | :--- | :--- |")
+            for f in rej:
+                self.w(f"| {f.id} | {', '.join(f.requirements) or 'набор'} | {f.criterion} | {_cell(f.title)} | "
+                       f"{_cell(f.verify_note)} |")
+            self.w("")
+
+        self.w("### Приложение Г. Критерии проверки", "",
+               "| Код | Уровень | Критерий | Источник | Что проверяется |", "| :--- | :--- | :--- | :--- | :--- |")
+        for c in INDIVIDUAL:
+            self.w(f"| {c.code} | требование | {c.name} | {c.source} | {_cell(c.check)} |")
+        for c in SET:
+            self.w(f"| {c.code} | набор | {c.name} | {c.source} | {_cell(c.check)} |")
+        self.w("", "Серьёзность: 🔴 критично — блокирует разработку или тестирование; 🟠 существенно — нужны "
+               "уточнения, возможен старт с допущением; 🟡 незначительно — оформление и стиль.", "")
+
+        if self.res.warnings:
+            self.w("### Приложение Д. Предупреждения прогона", "")
+            for wmsg in self.res.warnings:
+                self.w(f"- {wmsg}")
+            self.w("")
+
+
+def render_markdown(doc: Document, res: ReviewResult, meta: RunMeta) -> str:
+    return _Renderer(doc, res, meta).render()
+
+
+def to_json(doc: Document, res: ReviewResult, meta: RunMeta) -> str:
+    findings = []
+    for f in res.findings:
+        d = asdict(f)
+        d.update(counted=f.counted, unique=f.unique,
+                 locations=[doc.ref(e.start, e.end) if e.start else None for e in f.evidence])
+        findings.append(d)
+    payload = {
+        "passport": {
+            "document_title": doc.title, "file": meta.input_display, "format": doc.fmt, "sha256": doc.sha256,
+            "lines": doc.line_count, "pages": doc.pages, "started": meta.started.isoformat(),
+            "finished": meta.finished.isoformat(), "model": meta.model, "agent_version": meta.agent_version,
+            "command": meta.command, "llm": asdict(meta.stats), "batch_size": meta.batch_size,
+            "self_verification": meta.verify,
+        },
+        "requirements": [dict(asdict(r), location=doc.ref(r.start, r.end)) for r in res.requirements],
+        "requirement_results": {k: asdict(v) for k, v in res.req_results.items()},
+        "findings": findings,
+        "set_assessment": [asdict(v) for v in res.set_verdicts],
+        "verdict": asdict(res.synthesis),
+        "heuristic_signals": [asdict(s) for s in res.signals],
+        "uncovered_lines": res.uncovered,
+        "warnings": res.warnings,
+    }
+    return json.dumps(payload, ensure_ascii=False, indent=2)
