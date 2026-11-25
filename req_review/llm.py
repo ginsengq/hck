@@ -1,16 +1,28 @@
 """Клиент LLM: Gemini, OpenAI-совместимые API, Anthropic, Ollama — через REST.
 
-Все вызовы возвращают JSON-объект. Есть повторы при 429/5xx с учётом
-Retry-After и retryDelay Gemini, пауза между запросами и запись трассы.
+Устойчивость и задержка:
+* цепочка моделей: быстрые (для механических этапов) → основная → резервные; при 503/429/таймауте
+  запрос сразу уходит на следующую модель, а перегруженная модель на время выводится из ротации
+  («предохранитель»); при исчерпании дневной квоты модель исключается до конца прогона;
+* hedging: если модель не ответила за LLM_HEDGE_AFTER секунд, тот же запрос параллельно уходит на
+  следующую модель цепочки — берётся первый ответ (лечит «хвосты» задержки при перегрузке);
+* потокобезопасность и общий ограничитель частоты для параллельных этапов;
+* structured output (JSON Schema) и уровень «размышлений» по этапам с автоматическим откатом,
+  если конкретная модель их не поддерживает;
+* телеметрия каждого вызова (модель, время, токены, кэш), трасса и дисковый кэш ответов.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import random
 import re
 import sys
+import threading
 import time
-from dataclasses import dataclass
+from collections import Counter
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import requests
@@ -26,17 +38,50 @@ class LLMTruncated(LLMError):
     """Ответ обрезан по лимиту токенов — пакет нужно уменьшить."""
 
 
+class _Transient(Exception):
+    """Временная ошибка конкретной модели: можно перейти к следующей в цепочке."""
+
+    def __init__(self, msg: str, delay: float | None = None):
+        super().__init__(msg)
+        self.delay = delay
+
+
+@dataclass
+class CallRecord:
+    tag: str
+    stage: str
+    started: float
+    seconds: float = 0.0
+    model: str = ""
+    input_tokens: int = 0
+    cached_tokens: int = 0
+    output_tokens: int = 0
+    thinking_tokens: int = 0
+    attempts: int = 0
+    hedged: int = 0
+    disk_cache: bool = False
+    ok: bool = False
+
+
 @dataclass
 class LLMStats:
     calls: int = 0
     http_requests: int = 0
     retries: int = 0
+    hedges: int = 0
+    fallbacks: int = 0
     input_tokens: int = 0
+    cached_tokens: int = 0
     output_tokens: int = 0
+    thinking_tokens: int = 0
+    disk_cache_hits: int = 0
     seconds: float = 0.0
+    by_model: Counter = field(default_factory=Counter)
+    records: list[CallRecord] = field(default_factory=list)
 
 
 RETRY_STATUS = {408, 409, 425, 429, 500, 502, 503, 504, 529}
+_GEMINI_BUDGET = {"minimal": 0, "low": 1024, "medium": 4096, "high": -1}
 
 
 def _log(msg: str) -> None:
@@ -61,15 +106,26 @@ def parse_json(text: str) -> dict:
 
 
 class LLMClient:
-    def __init__(self, settings: Settings, trace_dir: str | Path | None = None):
+    def __init__(self, settings: Settings, trace_dir: str | Path | None = None,
+                 cache_dir: str | Path | None = None):
         self.s = settings
         self.stats = LLMStats()
         self.trace_dir = Path(trace_dir) if trace_dir else None
-        if self.trace_dir:
-            self.trace_dir.mkdir(parents=True, exist_ok=True)
-        self._last_request = 0.0
+        self.cache_dir = Path(cache_dir) if cache_dir else None
+        for d in (self.trace_dir, self.cache_dir):
+            if d:
+                d.mkdir(parents=True, exist_ok=True)
+        self._lock = threading.Lock()
+        self._local = threading.local()
+        self._next_slot = 0.0
+        self._cooldown: dict[str, float] = {}   # модель → до какого момента не использовать
+        self._fails: Counter = Counter()        # подряд неудачных ответов модели
+        self._dead: set[str] = set()            # модель недоступна до конца прогона
+        self._no_schema: set[str] = set()
+        self._no_thinking: set[str] = set()
+        self._effort_fix: dict[tuple[str, str], str] = {}
         self._openai_json_mode = True
-        self._session = requests.Session()
+        self._pool = ThreadPoolExecutor(max_workers=max(6, settings.concurrency * 3), thread_name_prefix="http")
 
     @property
     def provider(self) -> str:
@@ -81,27 +137,56 @@ class LLMClient:
 
     def describe(self) -> str:
         t = "по умолчанию модели" if self.s.temperature is None else f"{self.s.temperature:g}"
-        return f"{self.s.title} · `{self.s.model}` (temperature: {t})"
+        return f"{self.s.title} · основная `{self.s.model}` (temperature: {t})"
+
+    def routing(self) -> str:
+        parts = []
+        if self.s.fallback_models:
+            parts.append("резерв: " + ", ".join(f"`{m}`" for m in self.s.fallback_models))
+        if self.s.fast_models:
+            parts.append("быстрые для нарезки и итога (и последний резерв): "
+                         + ", ".join(f"`{m}`" for m in self.s.fast_models))
+        return "; ".join(parts) or "одна модель на все этапы"
 
     # ------------------------------------------------------------------ public
-    def complete_json(self, system: str, user: str, tag: str = "call") -> dict:
-        self.stats.calls += 1
-        t0 = time.time()
+    def complete_json(self, system: str, user: str, tag: str = "call", *, schema: dict | None = None,
+                      effort: str | None = None, fast: bool = False) -> dict:
+        stage = tag.split("_", 1)[0]
+        rec = CallRecord(tag=tag, stage=stage, started=time.time())
+        with self._lock:
+            self.stats.calls += 1
+            self.stats.records.append(rec)
+        chain = self.s.chain(fast)
+        key = self._cache_key(chain[0], system, user, schema, effort)
+        cached = self._cache_get(key)
+        if cached is not None:
+            rec.disk_cache, rec.ok, rec.model = True, True, cached.pop("__model", chain[0])
+            with self._lock:
+                self.stats.disk_cache_hits += 1
+            return cached
         suffix, last_err = "", None
         try:
             for attempt in range(3):
-                text = self._complete(system, user + suffix)
-                self._trace(tag, attempt, system, user + suffix, text)
+                text, model = self._run_chain(chain, system, user + suffix, schema, effort, rec)
+                self._trace(tag, attempt, system, user + suffix, text, rec)
                 try:
-                    return parse_json(text)
+                    data = parse_json(text)
                 except ValueError as e:
                     last_err = e
-                    _log(f"    ответ модели не разобран как JSON ({e}), повтор {attempt + 1}/2")
+                    _log(f"    [{tag}] ответ {model} не разобран как JSON ({e}), повтор {attempt + 1}/2")
                     suffix = ("\n\nВНИМАНИЕ: предыдущий ответ не был корректным JSON. Верни только один "
                               "JSON-объект по схеме, без Markdown и текста вокруг.")
+                    continue
+                rec.ok = True
+                with self._lock:
+                    self.stats.by_model[model] += 1
+                self._cache_put(key, {**data, "__model": model})
+                return data
             raise LLMError(f"Модель трижды вернула некорректный JSON: {last_err}")
         finally:
-            self.stats.seconds += time.time() - t0
+            rec.seconds = time.time() - rec.started
+            with self._lock:
+                self.stats.seconds += rec.seconds
 
     def list_models(self) -> list[str]:
         s = self.s
@@ -119,92 +204,258 @@ class LLMClient:
         data = self._get(f"{s.base_url}/api/tags", {})
         return sorted(m["name"] for m in data.get("models", []))
 
-    # --------------------------------------------------------------- providers
-    def _complete(self, system: str, user: str) -> str:
-        return getattr(self, f"_call_{self.s.provider}")(system, user)
+    # ------------------------------------------------------------ model chain
+    def _order(self, chain: list[str]) -> list[str]:
+        now = time.time()
+        alive = [m for m in chain if m not in self._dead]
+        return sorted(alive, key=lambda m: (self._cooldown.get(m, 0) > now, self._cooldown.get(m, 0)
+                                            if self._cooldown.get(m, 0) > now else 0))
 
-    def _call_gemini(self, system: str, user: str) -> str:
+    def _mark_fail(self, model: str, delay: float | None) -> None:
+        with self._lock:
+            self._fails[model] += 1
+            cool = delay if delay is not None else min(120.0, 20.0 * self._fails[model])
+            self._cooldown[model] = max(self._cooldown.get(model, 0), time.time() + cool)
+
+    def _mark_ok(self, model: str) -> None:
+        with self._lock:
+            self._fails[model] = 0
+            self._cooldown[model] = 0
+
+    def _run_chain(self, chain: list[str], system: str, user: str, schema, effort, rec: CallRecord) -> tuple[str, str]:
+        last = "нет доступных моделей"
+        for rnd in range(self.s.max_retries + 1):
+            order = self._order(chain)
+            if not order:
+                break
+            # если все модели «остывают» — ждём ближайшую
+            wait_for = min(self._cooldown.get(m, 0) for m in order) - time.time()
+            if wait_for > 0:
+                _log(f"    [{rec.tag}] все модели перегружены, жду {wait_for:.0f} с")
+                time.sleep(min(wait_for, 90))
+            futures: dict = {}
+            idx = 0
+
+            def launch() -> None:
+                nonlocal idx
+                m = order[idx]
+                idx += 1
+                if idx > 1:
+                    with self._lock:
+                        self.stats.fallbacks += 1
+                futures[self._pool.submit(self._attempt, m, system, user, schema, effort, rec)] = m
+
+            launch()
+            while futures:
+                can_hedge = idx < len(order) and self.s.hedge_after > 0
+                done, _ = wait(futures, timeout=self.s.hedge_after if can_hedge else None,
+                               return_when=FIRST_COMPLETED)
+                if not done:
+                    rec.hedged += 1
+                    with self._lock:
+                        self.stats.hedges += 1
+                    _log(f"    [{rec.tag}] {futures[next(iter(futures))]} молчит {self.s.hedge_after:.0f} с — "
+                         f"дублирую запрос на {order[idx]}")
+                    launch()
+                    continue
+                for fut in done:
+                    m = futures.pop(fut)
+                    try:
+                        text = fut.result()
+                    except (LLMError, KeyboardInterrupt):
+                        raise
+                    except Exception as e:  # _Transient и неожиданные ошибки разбора ответа
+                        last = f"{m}: {e}"
+                        self._mark_fail(m, getattr(e, "delay", None))
+                        if not futures and idx < len(order):
+                            _log(f"    [{rec.tag}] {m}: {e} → пробую {order[idx]}")
+                            launch()
+                        continue
+                    self._mark_ok(m)
+                    rec.model = m
+                    return text, m
+            if rnd >= self.s.max_retries:
+                break
+            with self._lock:
+                self.stats.retries += 1
+            delay = min(60.0, 4.0 * (2 ** rnd)) + random.uniform(0, 2)
+            _log(f"    [{rec.tag}] все модели цепочки не ответили ({last}); повтор через {delay:.0f} с "
+                 f"({rnd + 1}/{self.s.max_retries})")
+            time.sleep(delay)
+        raise LLMError(f"Запрос к LLM не удался: {last}")
+
+    # ----------------------------------------------------------------- attempt
+    def _effort(self, model: str, effort: str | None) -> str | None:
+        if not effort or model in self._no_thinking:
+            return None
+        return self._effort_fix.get((model, effort), effort)
+
+    def _attempt(self, model: str, system: str, user: str, schema, effort, rec: CallRecord) -> str:
+        """Один HTTP-запрос к конкретной модели (с подстройкой под её возможности)."""
+        sch = None if model in self._no_schema else schema
+        eff = self._effort(model, effort)
+        url, headers, body = getattr(self, f"_build_{self.s.provider}")(model, system, user, sch, eff)
+        self._throttle()
+        rec.attempts += 1
+        with self._lock:
+            self.stats.http_requests += 1
+        try:
+            r = self._session.post(url, headers={"Content-Type": "application/json", **headers}, json=body,
+                                   timeout=(15, self.s.timeout))
+        except requests.RequestException as e:
+            raise _Transient(f"сетевая ошибка {e.__class__.__name__}") from e
+        if r.status_code == 200:
+            try:
+                data = r.json()
+            except ValueError as e:
+                raise _Transient("ответ сервера не JSON") from e
+            return getattr(self, f"_parse_{self.s.provider}")(data, rec)
+        if r.status_code in RETRY_STATUS:
+            if self._daily_quota(r):
+                self._dead.add(model)
+                raise _Transient("исчерпана дневная квота модели")
+            raise _Transient(f"HTTP {r.status_code}", self._retry_delay(r))
+        msg = self._explain(r, model)
+        low = msg.lower()
+        if r.status_code == 404:
+            self._dead.add(model)
+            raise _Transient(f"модель недоступна (HTTP 404)")
+        if r.status_code == 400:
+            if sch is not None and re.search(r"schema|response_?mime|json_?schema|response_format", low):
+                self._no_schema.add(model)
+                _log(f"    {model} не принимает JSON Schema — обычный JSON-режим")
+                return self._attempt(model, system, user, schema, effort, rec)
+            if eff and re.search(r"thinking|reasoning", low):
+                if eff == "minimal":
+                    self._effort_fix[(model, "minimal")] = "low"
+                else:
+                    self._no_thinking.add(model)
+                return self._attempt(model, system, user, schema, effort, rec)
+            if self.s.provider == "openai" and sch is None and self._openai_json_mode and "response_format" in low:
+                self._openai_json_mode = False
+                return self._attempt(model, system, user, schema, effort, rec)
+        raise LLMError(msg)
+
+    # --------------------------------------------------------------- providers
+    def _build_gemini(self, model, system, user, schema, effort):
         s = self.s
         gen: dict = {"responseMimeType": "application/json", "maxOutputTokens": s.max_output_tokens}
         if s.temperature is not None:
             gen["temperature"] = s.temperature
+        if schema is not None:
+            gen["responseJsonSchema"] = schema
+        m = re.match(r"gemini-(\d+)", model)
+        if effort and m:
+            gen["thinkingConfig"] = ({"thinkingLevel": effort} if int(m.group(1)) >= 3
+                                     else {"thinkingBudget": _GEMINI_BUDGET[effort]})
         body = {"systemInstruction": {"parts": [{"text": system}]},
-                "contents": [{"role": "user", "parts": [{"text": user}]}],
-                "generationConfig": gen}
-        data = self._post(f"{s.base_url}/v1beta/models/{s.model}:generateContent",
-                          {"x-goog-api-key": s.api_key}, body)
-        usage = data.get("usageMetadata", {})
-        self.stats.input_tokens += usage.get("promptTokenCount", 0) or 0
-        self.stats.output_tokens += (usage.get("candidatesTokenCount", 0) or 0) + (usage.get("thoughtsTokenCount", 0) or 0)
+                "contents": [{"role": "user", "parts": [{"text": user}]}], "generationConfig": gen}
+        return f"{s.base_url}/v1beta/models/{model}:generateContent", {"x-goog-api-key": s.api_key}, body
+
+    def _parse_gemini(self, data: dict, rec: CallRecord) -> str:
+        u = data.get("usageMetadata", {})
+        self._usage(rec, inp=u.get("promptTokenCount", 0) or 0, out=u.get("candidatesTokenCount", 0) or 0,
+                    cached=u.get("cachedContentTokenCount", 0) or 0, thinking=u.get("thoughtsTokenCount", 0) or 0)
         cands = data.get("candidates") or []
         if not cands:
-            raise LLMError(f"Gemini не вернул ответ: {data.get('promptFeedback') or data}")
+            raise _Transient(f"пустой ответ ({data.get('promptFeedback') or 'нет кандидатов'})")
         cand = cands[0]
         text = "".join(p.get("text", "") for p in cand.get("content", {}).get("parts", []) if not p.get("thought"))
         if cand.get("finishReason") == "MAX_TOKENS":
             raise LLMTruncated("ответ Gemini обрезан по лимиту maxOutputTokens")
         if not text.strip():
-            raise LLMError(f"Gemini вернул пустой ответ (finishReason={cand.get('finishReason')})")
+            raise _Transient(f"пустой ответ (finishReason={cand.get('finishReason')})")
         return text
 
-    def _call_openai(self, system: str, user: str) -> str:
+    def _build_openai(self, model, system, user, schema, effort):
         s = self.s
-        body: dict = {"model": s.model, "messages": [{"role": "system", "content": system},
-                                                     {"role": "user", "content": user}]}
-        if self._openai_json_mode:
+        body: dict = {"model": model, "messages": [{"role": "system", "content": system},
+                                                   {"role": "user", "content": user}]}
+        reasoning = bool(re.match(r"^(o\d|gpt-5)", model))
+        if schema is not None:
+            body["response_format"] = {"type": "json_schema",
+                                       "json_schema": {"name": "result", "schema": schema, "strict": False}}
+        elif self._openai_json_mode:
             body["response_format"] = {"type": "json_object"}
-        if s.temperature is not None and not re.match(r"^(o\d|gpt-5)", s.model):
+        if s.temperature is not None and not reasoning:
             body["temperature"] = s.temperature
-        try:
-            data = self._post(f"{s.base_url}/chat/completions", {"Authorization": f"Bearer {s.api_key}"}, body)
-        except LLMError as e:
-            if self._openai_json_mode and "response_format" in str(e):
-                self._openai_json_mode = False
-                return self._call_openai(system, user)
-            raise
-        usage = data.get("usage") or {}
-        self.stats.input_tokens += usage.get("prompt_tokens", 0) or 0
-        self.stats.output_tokens += usage.get("completion_tokens", 0) or 0
+        if effort and reasoning:
+            body["reasoning_effort"] = effort
+        return f"{s.base_url}/chat/completions", {"Authorization": f"Bearer {s.api_key}"}, body
+
+    def _parse_openai(self, data: dict, rec: CallRecord) -> str:
+        u = data.get("usage") or {}
+        details = u.get("prompt_tokens_details") or {}
+        cdetails = u.get("completion_tokens_details") or {}
+        self._usage(rec, inp=u.get("prompt_tokens", 0) or 0, out=u.get("completion_tokens", 0) or 0,
+                    cached=details.get("cached_tokens", 0) or 0, thinking=cdetails.get("reasoning_tokens", 0) or 0)
         choice = (data.get("choices") or [{}])[0]
         if choice.get("finish_reason") == "length":
             raise LLMTruncated("ответ обрезан по лимиту токенов")
         return (choice.get("message") or {}).get("content") or ""
 
-    def _call_anthropic(self, system: str, user: str) -> str:
+    def _build_anthropic(self, model, system, user, schema, effort):
         s = self.s
-        body: dict = {"model": s.model, "max_tokens": min(s.max_output_tokens, 16000), "system": system,
+        # системный промпт помечается для кэширования префикса
+        body: dict = {"model": model, "max_tokens": min(s.max_output_tokens, 16000),
+                      "system": [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
                       "messages": [{"role": "user", "content": user}]}
         if s.temperature is not None:
             body["temperature"] = s.temperature
-        data = self._post(f"{s.base_url}/v1/messages",
-                          {"x-api-key": s.api_key, "anthropic-version": "2023-06-01"}, body)
-        usage = data.get("usage") or {}
-        self.stats.input_tokens += usage.get("input_tokens", 0) or 0
-        self.stats.output_tokens += usage.get("output_tokens", 0) or 0
+        return f"{s.base_url}/v1/messages", {"x-api-key": s.api_key, "anthropic-version": "2023-06-01"}, body
+
+    def _parse_anthropic(self, data: dict, rec: CallRecord) -> str:
+        u = data.get("usage") or {}
+        self._usage(rec, inp=(u.get("input_tokens", 0) or 0) + (u.get("cache_read_input_tokens", 0) or 0),
+                    out=u.get("output_tokens", 0) or 0, cached=u.get("cache_read_input_tokens", 0) or 0)
         if data.get("stop_reason") == "max_tokens":
             raise LLMTruncated("ответ обрезан по лимиту max_tokens")
         return "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text")
 
-    def _call_ollama(self, system: str, user: str) -> str:
+    def _build_ollama(self, model, system, user, schema, effort):
         s = self.s
         options: dict = {"num_ctx": s.num_ctx}
         if s.temperature is not None:
             options["temperature"] = s.temperature
-        body = {"model": s.model, "stream": False, "format": "json", "options": options,
+        body = {"model": model, "stream": False, "format": schema or "json", "options": options,
                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
-        data = self._post(f"{s.base_url}/api/chat", {}, body)
-        self.stats.input_tokens += data.get("prompt_eval_count", 0) or 0
-        self.stats.output_tokens += data.get("eval_count", 0) or 0
+        return f"{s.base_url}/api/chat", {}, body
+
+    def _parse_ollama(self, data: dict, rec: CallRecord) -> str:
+        self._usage(rec, inp=data.get("prompt_eval_count", 0) or 0, out=data.get("eval_count", 0) or 0)
         if data.get("done_reason") == "length":
             raise LLMTruncated("ответ обрезан по лимиту контекста")
         return (data.get("message") or {}).get("content") or ""
 
     # -------------------------------------------------------------------- http
+    def _usage(self, rec: CallRecord, inp: int = 0, out: int = 0, cached: int = 0, thinking: int = 0) -> None:
+        with self._lock:
+            rec.input_tokens += inp
+            rec.output_tokens += out
+            rec.cached_tokens += cached
+            rec.thinking_tokens += thinking
+            self.stats.input_tokens += inp
+            self.stats.output_tokens += out
+            self.stats.cached_tokens += cached
+            self.stats.thinking_tokens += thinking
+
+    @property
+    def _session(self) -> requests.Session:
+        sess = getattr(self._local, "session", None)
+        if sess is None:
+            sess = self._local.session = requests.Session()
+        return sess
+
     def _throttle(self) -> None:
-        wait = self.s.min_interval - (time.time() - self._last_request)
-        if wait > 0:
-            time.sleep(wait)
-        self._last_request = time.time()
+        """Минимальный интервал между запросами — общий для всех потоков."""
+        if self.s.min_interval <= 0:
+            return
+        with self._lock:
+            now = time.time()
+            start = max(now, self._next_slot)
+            self._next_slot = start + self.s.min_interval
+        if start > now:
+            time.sleep(start - now)
 
     def _get(self, url: str, headers: dict) -> dict:
         try:
@@ -212,42 +463,11 @@ class LLMClient:
         except requests.RequestException as e:
             raise LLMError(f"Сетевая ошибка: {e}") from e
         if r.status_code != 200:
-            raise LLMError(self._explain(r))
+            raise LLMError(self._explain(r, self.s.model))
         return r.json()
 
-    def _post(self, url: str, headers: dict, body: dict) -> dict:
-        headers = {"Content-Type": "application/json", **headers}
-        err = ""
-        for attempt in range(self.s.max_retries + 1):
-            self._throttle()
-            self.stats.http_requests += 1
-            try:
-                r = self._session.post(url, headers=headers, json=body, timeout=self.s.timeout)
-            except requests.RequestException as e:
-                err, delay = f"сетевая ошибка: {e.__class__.__name__}", self._backoff(attempt)
-            else:
-                if r.status_code == 200:
-                    try:
-                        return r.json()
-                    except ValueError:
-                        err, delay = "ответ сервера не JSON", self._backoff(attempt)
-                elif r.status_code in RETRY_STATUS:
-                    self._fail_on_daily_quota(r)
-                    err, delay = f"HTTP {r.status_code}", self._retry_delay(r, attempt)
-                else:
-                    raise LLMError(self._explain(r))
-            if attempt >= self.s.max_retries:
-                break
-            self.stats.retries += 1
-            _log(f"    {err}; повтор через {delay:.0f} с ({attempt + 1}/{self.s.max_retries})")
-            time.sleep(delay)
-        raise LLMError(f"Запрос к LLM не удался после {self.s.max_retries} повторов: {err}")
-
     @staticmethod
-    def _backoff(attempt: int) -> float:
-        return min(90.0, 4.0 * (2 ** attempt)) + random.uniform(0, 2)
-
-    def _retry_delay(self, r: requests.Response, attempt: int) -> float:
+    def _retry_delay(r: requests.Response) -> float | None:
         ra = r.headers.get("Retry-After")
         if ra:
             try:
@@ -255,39 +475,56 @@ class LLMClient:
             except ValueError:
                 pass
         m = re.search(r'"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"', r.text)
-        if m:
-            return min(120.0, float(m.group(1))) + 2
-        return self._backoff(attempt)
+        return min(120.0, float(m.group(1))) + 2 if m else None
 
     @staticmethod
-    def _fail_on_daily_quota(r: requests.Response) -> None:
-        if r.status_code == 429 and re.search(r"PerDay|per day|daily", r.text, re.I) \
-                and not re.search(r"PerMinute|per minute", r.text, re.I):
-            raise LLMError("Исчерпана дневная квота бесплатного тарифа. Подождите сброса квоты, "
-                           "выберите другую модель (GEMINI_MODEL) или другой ключ.\n" + r.text[:500])
+    def _daily_quota(r: requests.Response) -> bool:
+        return r.status_code == 429 and bool(re.search(r"PerDay|per day|daily", r.text, re.I)) \
+            and not re.search(r"PerMinute|per minute", r.text, re.I)
 
-    def _explain(self, r: requests.Response) -> str:
+    def _explain(self, r: requests.Response, model: str) -> str:
         try:
             payload = r.json()
-            msg = (payload.get("error") or {}).get("message") if isinstance(payload.get("error"), dict) \
-                else payload.get("error") or payload.get("message")
-        except ValueError:
+            err = payload.get("error") if isinstance(payload, dict) else None
+            msg = err.get("message") if isinstance(err, dict) else (err or payload.get("message"))
+        except (ValueError, AttributeError):
             msg = None
         msg = str(msg or r.text[:500]).strip().rstrip(".")
         hint = ""
         if r.status_code in (401, 403) or "api key" in msg.lower():
             hint = " Проверьте API-ключ в .env."
         elif r.status_code == 404:
-            hint = (f" Модель `{self.s.model}` недоступна. Список доступных: "
-                    f"python -m req_review --list-models")
-        elif r.status_code == 400 and "model" in str(msg).lower():
-            hint = " Проверьте имя модели: python -m req_review --list-models"
-        return f"HTTP {r.status_code} от {self.s.title}: {msg}.{hint}"
+            hint = f" Модель `{model}` недоступна. Список доступных: python -m req_review --list-models"
+        return f"HTTP {r.status_code} от {self.s.title} ({model}): {msg}.{hint}"
 
-    def _trace(self, tag: str, attempt: int, system: str, user: str, response: str) -> None:
+    # ------------------------------------------------------------ cache/trace
+    def _cache_key(self, model: str, system: str, user: str, schema: dict | None, effort: str | None) -> str:
+        raw = json.dumps([self.s.provider, model, self.s.temperature, effort, system, user, schema],
+                         ensure_ascii=False, sort_keys=True)
+        return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+    def _cache_get(self, key: str) -> dict | None:
+        if not self.cache_dir:
+            return None
+        p = self.cache_dir / f"{key}.json"
+        if p.is_file():
+            try:
+                return json.loads(p.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                return None
+        return None
+
+    def _cache_put(self, key: str, data: dict) -> None:
+        if self.cache_dir:
+            (self.cache_dir / f"{key}.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+
+    def _trace(self, tag: str, attempt: int, system: str, user: str, response: str, rec: CallRecord) -> None:
         if not self.trace_dir:
             return
-        name = f"{self.stats.calls:03d}-{re.sub(r'[^A-Za-z0-9_-]+', '_', tag)}-{attempt}.json"
+        name = f"{re.sub(r'[^A-Za-z0-9_-]+', '_', tag)}-{attempt}.json"
         (self.trace_dir / name).write_text(json.dumps(
-            {"provider": self.s.provider, "model": self.s.model, "system": system, "user": user,
-             "response": response}, ensure_ascii=False, indent=1), encoding="utf-8")
+            {"provider": self.s.provider, "model": rec.model, "tag": tag,
+             "seconds": round(time.time() - rec.started, 2), "attempts": rec.attempts, "hedged": rec.hedged,
+             "input_tokens": rec.input_tokens, "cached_tokens": rec.cached_tokens,
+             "output_tokens": rec.output_tokens, "thinking_tokens": rec.thinking_tokens,
+             "system": system, "user": user, "response": response}, ensure_ascii=False, indent=1), encoding="utf-8")

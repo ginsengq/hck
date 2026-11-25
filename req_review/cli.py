@@ -11,7 +11,7 @@ from . import AGENT_NAME, __version__
 from .config import PROJECT_ROOT, PROVIDERS, ConfigError, load_settings
 from .llm import LLMClient, LLMError
 from .loader import SUPPORTED, DocumentError, load_document
-from .pipeline import Reviewer
+from .pipeline import DEFAULT_EFFORT, FAST_EFFORT, Reviewer
 from .report import RunMeta, render_markdown, to_json
 
 
@@ -58,11 +58,16 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--provider", choices=list(PROVIDERS), help="провайдер LLM (по умолчанию из .env)")
     ap.add_argument("--model", help="модель (по умолчанию из .env)")
     ap.add_argument("--env-file", help="путь к файлу с ключами (по умолчанию .env)")
-    ap.add_argument("--batch-size", type=int, default=6, help="требований в одном запросе проверки (6)")
+    ap.add_argument("--batch-size", type=int, default=7, help="требований в одном запросе проверки (7)")
+    ap.add_argument("--concurrency", type=int, help="параллельных запросов к LLM (по умолчанию 4 или LLM_CONCURRENCY)")
+    ap.add_argument("--fast", action="store_true", help="быстрый режим: минимальные «размышления» модели на всех этапах")
+    ap.add_argument("--single-model", action="store_true",
+                    help="все этапы на одной модели, без резервных и быстрых моделей (строгая воспроизводимость)")
     ap.add_argument("--no-verify", action="store_true", help="не выполнять самопроверку замечаний")
     ap.add_argument("--json", dest="json_path", help="куда записать JSON (по умолчанию рядом с отчётом)")
     ap.add_argument("--no-json", action="store_true", help="не записывать JSON")
     ap.add_argument("--trace", help="папка для сохранения всех запросов и ответов LLM")
+    ap.add_argument("--cache", help="папка дискового кэша ответов LLM (повторный прогон без обращений к модели)")
     ap.add_argument("--list-models", action="store_true", help="показать модели, доступные по ключу, и выйти")
     ap.add_argument("--version", action="version", version=f"{AGENT_NAME} {__version__}")
     args = ap.parse_args(argv)
@@ -85,17 +90,25 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Документ: {in_path}", file=sys.stderr)
         doc = load_document(in_path)
         print(f"  «{doc.title}», {doc.fmt}, строк: {doc.line_count}", file=sys.stderr)
-        llm = LLMClient(settings, trace_dir=args.trace)
-        print(f"Модель: {settings.title} / {settings.model}", file=sys.stderr)
+        if args.single_model:
+            settings.fallback_models, settings.fast_models, settings.hedge_after = [], [], 0.0
+        if args.concurrency:
+            settings.concurrency = max(1, args.concurrency)
+        llm = LLMClient(settings, trace_dir=args.trace, cache_dir=args.cache)
+        print(f"Модель: {settings.title} / {settings.model}; {llm.routing()}; "
+              f"параллельно: {settings.concurrency}", file=sys.stderr)
 
-        result = Reviewer(llm, batch_size=args.batch_size, verify=not args.no_verify).run(doc)
+        effort = FAST_EFFORT if args.fast else None
+        result = Reviewer(llm, batch_size=args.batch_size, verify=not args.no_verify,
+                          concurrency=settings.concurrency, effort=effort).run(doc)
 
         meta = RunMeta(
             started=started, finished=datetime.now().astimezone(), model=llm.describe(),
             agent_version=agent_version(),
             command="python -m req_review " + " ".join(argv if argv is not None else sys.argv[1:]),
             input_display=_display(in_path), stats=llm.stats, batch_size=args.batch_size,
-            verify=not args.no_verify)
+            verify=not args.no_verify, routing=llm.routing(), concurrency=settings.concurrency,
+            effort={**DEFAULT_EFFORT, **(effort or {})})
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(render_markdown(doc, result, meta), encoding="utf-8")
         print(f"\nОтчёт: {out_path}", file=sys.stderr)

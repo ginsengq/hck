@@ -46,10 +46,13 @@ class FakeLLM:
     def describe(self) -> str:
         return "Fake · `fake-model`"
 
-    def complete_json(self, system: str, user: str, tag: str = "") -> dict:
+    def routing(self) -> str:
+        return "одна модель на все этапы"
+
+    def complete_json(self, system: str, user: str, tag: str = "", **kw) -> dict:
         self.stats.calls += 1
         self.calls.append(tag)
-        if user.startswith("Задача: нарезка"):
+        if "Задача: нарезка" in user:
             return {"requirements": [
                 {"doc_id": "**Ф-1.**", "lines": [4, 4], "kind": "functional", "summary": "Порог от 1000 до 1000000",
                  "quote": "Пользователь задаёт порог от 1000 до 1 000 000 ₸ включительно"},
@@ -60,7 +63,7 @@ class FakeLLM:
                 {"doc_id": None, "lines": [99, 99], "kind": "functional", "summary": "Галлюцинация",
                  "quote": "Этого текста в документе нет совсем никак"},
             ]}
-        if user.startswith("Задача: проверить каждое"):
+        if "Задача: проверить каждое" in user:
             ids = re.search(r"для каждого требования пакета: (.+)\.$", user).group(1).split(", ")
             if self.truncate_first_check and len(ids) > 1:
                 self.truncate_first_check = False
@@ -89,14 +92,14 @@ class FakeLLM:
                 out.append({"id": rid, "assessment": {"FEA": "na"}, "issues": issues,
                             "rewrite": "Новая формулировка" if issues else None})
             return {"results": out}
-        if user.startswith("Задача: проверить набор"):
+        if "Задача: проверить набор" in user:
             return {"assessment": [{"criterion": "S-RNK", "status": "issue", "comment": "Нет приоритетов"},
                                    {"criterion": "Полнота набора", "status": "ok", "comment": "ок"}],
                     "issues": [{"criterion": "S-CMP", "severity": "major", "title": "Пустая строка таблицы",
                                 "description": "Строка критериев пуста.",
                                 "evidence": [{"quote": "| | | |", "lines": [12, 12]}],
                                 "requirements": ["R-03"], "recommendation": "Заполнить или удалить."}]}
-        if user.startswith("Задача: самопроверка"):
+        if "Задача: самопроверка" in user:
             ids = re.findall(r"^(D-\d{3}) \|", user, re.M)
             verdicts = []
             for i in ids:
@@ -108,7 +111,7 @@ class FakeLLM:
                     v["severity"] = "major"
                 verdicts.append(v)
             return {"verdicts": verdicts}
-        if user.startswith("Задача: подготовить итог"):
+        if "Задача: подготовить итог" in user:
             return {"summary": "Итог.", "dev_rationale": "Есть D-001.", "test_rationale": "Есть D-001.",
                     "top_fixes": [{"action": "Уточнить срок", "finding_ids": ["D-001", "D-999"]}]}
         raise AssertionError("неизвестный промпт: " + user[:60])
@@ -146,6 +149,46 @@ class LoaderTests(unittest.TestCase):
         self.assertEqual(parse_json('Вот ответ: {"a": [1]} спасибо'), {"a": [1]})
         with self.assertRaises(ValueError):
             parse_json("нет json")
+
+
+class StructureTests(unittest.TestCase):
+    def test_extract_ranges_split_on_headings(self):
+        d = load_document(ROOT / "docs" / "requirements.md")
+        ranges = Reviewer._extract_ranges(d)
+        self.assertGreater(len(ranges), 1)
+        self.assertEqual(ranges[0][0], 1)
+        self.assertEqual(ranges[-1][1], d.line_count)
+        for (a, b), (c, _) in zip(ranges, ranges[1:]):
+            self.assertEqual(b + 1, c)                     # без дыр и перекрытий
+            self.assertTrue(d.line(c).is_heading)          # режем по заголовкам
+
+    def test_verify_groups_keep_related_findings_together(self):
+        from req_review.pipeline import Evidence, Finding
+
+        def f(i, reqs, line):
+            return Finding(f"D-{i:03d}", "requirement", reqs, "CNS", "major", "t", "d",
+                           [Evidence("q", line, line, "exact")], "r")
+        fs = [f(1, ["R-01"], 10), f(2, ["R-02"], 20), f(3, ["R-03", "R-01"], 30), f(4, ["R-04"], 20),
+              f(5, ["R-05"], 50)]
+        groups = Reviewer._verify_groups(fs, limit=2)
+        where = {x.id: i for i, g in enumerate(groups) for x in g}
+        self.assertEqual(where["D-001"], where["D-003"])   # общее требование R-01
+        self.assertEqual(where["D-002"], where["D-004"])   # общая строка 20
+        self.assertTrue(all(len(g) <= 2 for g in groups))
+        self.assertEqual(sorted(where), [x.id for x in fs])
+
+
+class DedupeTests(unittest.TestCase):
+    def test_premerge_mutual_contradiction(self):
+        from req_review.pipeline import Evidence, Finding
+
+        def f(i, reqs, crit, lines):
+            return Finding(f"D-{i:03d}", "requirement", reqs, crit, "critical", "t", "d",
+                           [Evidence("q", a, a, "exact") for a in lines], "r")
+        fs = [f(1, ["R-12", "R-13"], "CNS", [39, 40]), f(2, ["R-13", "R-12"], "CNS", [40]),
+              f(3, ["R-13", "R-12"], "CMP", [40]), f(4, ["R-13"], "CNS", [40])]
+        Reviewer._premerge_duplicates(fs)
+        self.assertEqual([x.duplicate_of for x in fs], [None, "D-001", None, None])
 
 
 class PipelineTests(unittest.TestCase):

@@ -27,6 +27,9 @@ class RunMeta:
     stats: LLMStats
     batch_size: int
     verify: bool
+    routing: str = ""
+    concurrency: int = 1
+    effort: dict | None = None
 
 
 # --------------------------------------------------------------------------- #
@@ -151,22 +154,30 @@ class _Renderer:
         tz = f"UTC{tz[:3]}:{tz[3:]}" if tz else ""
         size = f"{doc.pages} стр., {doc.line_count} строк текста" if doc.pages else f"{doc.line_count} строк"
         st = m.stats
-        stages = "эвристики → нарезка → проверка требований (пакеты по {}) → проверка набора → {}итог".format(
-            m.batch_size, "самопроверка замечаний → " if m.verify else "")
+        stages = ("эвристики → нарезка ∥ проверка набора → проверка требований (пакеты по {}, до {} параллельно)"
+                  " → {}итог").format(m.batch_size, m.concurrency, "самопроверка замечаний → " if m.verify else "")
+        used = ", ".join(f"`{k}` — {v}" for k, v in st.by_model.most_common()) or "—"
+        llm_line = (f"{st.calls} (HTTP-запросов: {st.http_requests}; переключений на резервную модель: "
+                    f"{st.fallbacks}; дублирующих запросов: {st.hedges}"
+                    + (f"; из дискового кэша: {st.disk_cache_hits}" if st.disk_cache_hits else "") + ")")
+        tokens = (f"вход {_num(st.input_tokens)} (из кэша провайдера {_num(st.cached_tokens)}), "
+                  f"выход {_num(st.output_tokens)}, размышления {_num(st.thinking_tokens)}")
         self.w("## 1. Паспорт прогона", "",
                "| Параметр | Значение |", "| :--- | :--- |",
                f"| Документ | **{_cell(doc.title)}** |",
                f"| Файл | `{_cell(m.input_display)}` ({doc.fmt}, {size}) |",
                f"| SHA-256 файла | `{doc.sha256}` |",
                f"| Дата и время прогона | {m.started.strftime('%Y-%m-%d %H:%M:%S')} {tz} |",
-               f"| Модель | {_cell(m.model)} |",
+               f"| Модель | {_cell(m.model)}; {_cell(m.routing)} |",
+               f"| Ответы получены от | {_cell(used)} |",
                f"| Версия агента | {_cell(m.agent_version)} |",
                "| Критерии | ISO/IEC/IEEE 29148:2018 п. 5.2.5, 5.2.6 (язык — п. 5.2.7); IEEE Std 830-1998 п. 4.3 "
                "(расшифровка — [приложение Г](#приложение-г-критерии-проверки)) |",
                f"| Этапы | {stages} |",
-               f"| Обращений к LLM | {st.calls} (HTTP-запросов: {st.http_requests}, повторов: {st.retries}); "
-               f"токенов: вход {_num(st.input_tokens)}, выход {_num(st.output_tokens)} |",
-               f"| Длительность | {_duration((m.finished - m.started).total_seconds())} |",
+               f"| Обращений к LLM | {llm_line} |",
+               f"| Токены | {tokens} |",
+               f"| Длительность | {_duration((m.finished - m.started).total_seconds())} "
+               f"(профиль — [приложение Е](#приложение-е-профиль-прогона)) |",
                f"| Команда запуска | `{_cell(m.command)}` |")
         if self.res.warnings:
             self.w(f"| Предупреждения | {len(self.res.warnings)} — см. [приложение Д]"
@@ -415,11 +426,42 @@ class _Renderer:
         self.w("", "Серьёзность: 🔴 критично — блокирует разработку или тестирование; 🟠 существенно — нужны "
                "уточнения, возможен старт с допущением; 🟡 незначительно — оформление и стиль.", "")
 
+        self.w("### Приложение Д. Предупреждения прогона", "")
+        if not self.res.warnings:
+            self.w("Предупреждений нет.", "")
+        for wmsg in self.res.warnings:
+            self.w(f"- {wmsg}")
         if self.res.warnings:
-            self.w("### Приложение Д. Предупреждения прогона", "")
-            for wmsg in self.res.warnings:
-                self.w(f"- {wmsg}")
             self.w("")
+        self.profile()
+
+    def profile(self) -> None:
+        st = self.meta.stats
+        total = (self.meta.finished - self.meta.started).total_seconds()
+        self.w("### Приложение Е. Профиль прогона", "",
+               "Этапы идут параллельно, где это позволяют зависимости: проверка набора стартует одновременно с "
+               "нарезкой, пакеты требований и кластеры самопроверки обрабатываются параллельно. Время — от "
+               "начала прогона.", "",
+               "| Этап | Начало, с | Конец, с | Длительность, с | Вызовов LLM | Сумма времени вызовов, с |",
+               "| :--- | ---: | ---: | ---: | ---: | ---: |")
+        from .pipeline import STAGE_RU
+        for t in self.res.timings:
+            recs = [r for r in st.records if r.stage == t.stage]
+            self.w(f"| {STAGE_RU.get(t.stage, t.stage)} | {t.start:.1f} | {t.end:.1f} | {t.end - t.start:.1f} | "
+                   f"{len(recs) or '—'} | {sum(r.seconds for r in recs):.1f} |")
+        busy = sum(r.seconds for r in st.records)
+        if total > 0 and busy:
+            self.w("", f"Суммарное время вызовов LLM — {busy:.0f} с при длительности прогона {total:.0f} с: "
+                       f"параллелизм сократил время ожидания в {busy / total:.1f} раза.")
+        self.w("", "| Вызов | Модель | Старт, с | Время, с | Вход | Из кэша | Выход | Размышления | Попыток |",
+               "| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |")
+        t0 = self.res.started_at
+        for r in sorted(st.records, key=lambda r: r.started):
+            model = f"`{r.model}`" if r.model else "—"
+            note = " (кэш)" if r.disk_cache else (f" (+{r.hedged} дубль)" if r.hedged else "")
+            self.w(f"| {r.tag}{note} | {model} | {r.started - t0:.1f} | {r.seconds:.1f} | {_num(r.input_tokens)} | "
+                   f"{_num(r.cached_tokens)} | {_num(r.output_tokens)} | {_num(r.thinking_tokens)} | {r.attempts} |")
+        self.w("")
 
 
 def render_markdown(doc: Document, res: ReviewResult, meta: RunMeta) -> str:
@@ -433,13 +475,22 @@ def to_json(doc: Document, res: ReviewResult, meta: RunMeta) -> str:
         d.update(counted=f.counted, unique=f.unique,
                  locations=[doc.ref(e.start, e.end) if e.start else None for e in f.evidence])
         findings.append(d)
+    st = meta.stats
+    llm = {k: v for k, v in vars(st).items() if k not in ("records", "by_model")}
+    llm["by_model"] = dict(st.by_model)
     payload = {
         "passport": {
             "document_title": doc.title, "file": meta.input_display, "format": doc.fmt, "sha256": doc.sha256,
             "lines": doc.line_count, "pages": doc.pages, "started": meta.started.isoformat(),
-            "finished": meta.finished.isoformat(), "model": meta.model, "agent_version": meta.agent_version,
-            "command": meta.command, "llm": asdict(meta.stats), "batch_size": meta.batch_size,
+            "finished": meta.finished.isoformat(),
+            "duration_s": round((meta.finished - meta.started).total_seconds(), 1), "model": meta.model,
+            "routing": meta.routing, "agent_version": meta.agent_version, "command": meta.command, "llm": llm,
+            "batch_size": meta.batch_size, "concurrency": meta.concurrency, "effort": meta.effort,
             "self_verification": meta.verify,
+        },
+        "profile": {
+            "stages": [asdict(t) for t in res.timings],
+            "calls": [dict(asdict(r), started=round(r.started - res.started_at, 2)) for r in st.records],
         },
         "requirements": [dict(asdict(r), location=doc.ref(r.start, r.end)) for r in res.requirements],
         "requirement_results": {k: asdict(v) for k, v in res.req_results.items()},

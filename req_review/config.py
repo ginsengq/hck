@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import os
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -11,7 +11,10 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 PROVIDERS = {
     "gemini": {"key": "GEMINI_API_KEY", "model": "GEMINI_MODEL", "default_model": "gemini-3.8-flash",
                "base": "GEMINI_BASE_URL", "default_base": "https://generativelanguage.googleapis.com",
-               "title": "Google Gemini API"},
+               "title": "Google Gemini API",
+               # бесплатные модели часто перегружены (503) — держим резерв и быстрые модели для простых этапов
+               "default_fallback": ["gemini-3.6-flash", "gemini-3.5-flash"],
+               "default_fast": ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]},
     "openai": {"key": "OPENAI_API_KEY", "model": "OPENAI_MODEL", "default_model": "gpt-4o-mini",
                "base": "OPENAI_BASE_URL", "default_base": "https://api.openai.com/v1",
                "title": "OpenAI-совместимый API"},
@@ -41,10 +44,25 @@ class Settings:
     max_output_tokens: int
     num_ctx: int
     env_file: str | None
+    fallback_models: list[str] = field(default_factory=list)  # резерв при перегрузке основной модели
+    fast_models: list[str] = field(default_factory=list)      # для механических этапов (нарезка, итог)
+    hedge_after: float = 0.0     # через сколько секунд дублировать зависший запрос на резервную модель
+    concurrency: int = 4
 
     @property
     def title(self) -> str:
         return PROVIDERS[self.provider]["title"]
+
+    def chain(self, fast: bool = False) -> list[str]:
+        """Порядок моделей для запроса.
+
+        Механические этапы: быстрые → основная → резервные.
+        Аналитические этапы: основная → резервные → быстрые (последний резерв: лучше ответ
+        облегчённой модели, чем провал этапа, когда квоты сильных моделей исчерпаны).
+        """
+        strong = [self.model] + self.fallback_models
+        models = self.fast_models + strong if fast else strong + self.fast_models
+        return list(dict.fromkeys(m for m in models if m))
 
 
 def load_env(env_file: str | None = None) -> str | None:
@@ -117,9 +135,18 @@ def load_settings(provider: str | None = None, model: str | None = None,
         m = re.match(r"gemini-(\d+)", model)
         temperature = None if (provider == "gemini" and m and int(m.group(1)) >= 3) else 0.0
 
+    def _models(name: str, default: list[str]) -> list[str]:
+        raw = os.environ.get(name)
+        if raw is None:
+            return list(default)
+        return [m.strip() for m in raw.split(",") if m.strip()]
+
     return Settings(
         provider=provider, model=model, api_key=api_key, base_url=base, temperature=temperature,
-        max_retries=int(_float("LLM_MAX_RETRIES", 6)), min_interval=_float("LLM_MIN_INTERVAL", 0.0),
-        timeout=_float("LLM_TIMEOUT", 300.0), max_output_tokens=int(_float("LLM_MAX_OUTPUT_TOKENS", 32768)),
+        max_retries=int(_float("LLM_MAX_RETRIES", 4)), min_interval=_float("LLM_MIN_INTERVAL", 0.0),
+        timeout=_float("LLM_TIMEOUT", 180.0), max_output_tokens=int(_float("LLM_MAX_OUTPUT_TOKENS", 32768)),
         num_ctx=int(_float("OLLAMA_NUM_CTX", 32768)), env_file=used_env,
+        fallback_models=_models("LLM_FALLBACK_MODELS", p.get("default_fallback", [])),
+        fast_models=_models("LLM_FAST_MODELS", p.get("default_fast", [])),
+        hedge_after=_float("LLM_HEDGE_AFTER", 90.0), concurrency=int(_float("LLM_CONCURRENCY", 4)),
     )

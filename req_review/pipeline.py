@@ -1,12 +1,26 @@
-"""Конвейер проверки: эвристики → нарезка → проверка требований → проверка набора →
-самопроверка → итог."""
+"""Конвейер проверки требований.
+
+Граф этапов (стрелка — зависимость, «∥» — выполняется параллельно):
+
+    эвристики (локально)
+    ├── нарезка: части документа ∥                    ─┐
+    │       └── проверка требований: пакеты ∥          ├── самопроверка: кластеры ∥ ── итог
+    └── проверка набора (стартует сразу, ∥ нарезке)  ─┘
+
+Все запросы начинаются с одинакового префикса «системный промпт + документ», поэтому
+провайдеры с кэшированием префикса обрабатывают документ один раз.
+"""
 from __future__ import annotations
 
+import math
 import re
 import sys
+import threading
+import time
+from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from dataclasses import dataclass, field
 
-from . import heuristics, prompts
+from . import heuristics, prompts, schemas
 from .criteria import (BY_CODE, INDIVIDUAL_CODES, SET_CODES, TEST_BLOCKING, normalize_criterion,
                        normalize_severity)
 from .heuristics import Signal
@@ -18,7 +32,17 @@ KINDS_RU = {
     "ui": "UI", "process": "Процесс", "architecture": "Архитектура", "data": "Данные",
     "integration": "Интеграция", "api": "API", "acceptance": "Критерий приёмки", "constraint": "Ограничение",
 }
-MAX_FULL_CONTEXT = 300_000  # символов: больше — передаём окно вокруг пакета
+MAX_FULL_CONTEXT = 300_000   # символов: больше — передаём окно вокруг фрагмента
+EXTRACT_LINES_PER_PART = 45  # содержательных строк на одну параллельную часть нарезки
+VERIFY_PER_CALL = 30         # замечаний в одном запросе самопроверки
+
+# уровень «размышлений» модели по этапам: None — значение модели по умолчанию
+DEFAULT_EFFORT = {"extract": "low", "set": None, "check": None, "verify": "low", "synthesis": "low"}
+FAST_EFFORT = {"extract": "minimal", "set": "low", "check": "low", "verify": "minimal", "synthesis": "minimal"}
+
+FAST_STAGES = {"extract", "synthesis"}  # механические этапы — на быстрые модели цепочки
+STAGE_RU = {"heuristics": "Эвристики", "extract": "Нарезка", "set": "Проверка набора",
+            "check": "Проверка требований", "verify": "Самопроверка", "synthesis": "Итог"}
 
 
 @dataclass
@@ -95,6 +119,13 @@ class Synthesis:
 
 
 @dataclass
+class StageTiming:
+    stage: str
+    start: float  # секунды от начала прогона
+    end: float
+
+
+@dataclass
 class ReviewResult:
     requirements: list[Requirement]
     req_results: dict[str, ReqResult]
@@ -105,6 +136,8 @@ class ReviewResult:
     uncovered: list[int]
     warnings: list[str]
     verified: bool
+    timings: list[StageTiming] = field(default_factory=list)
+    started_at: float = 0.0
 
 
 # --------------------------------------------------------------------------- #
@@ -148,7 +181,7 @@ def _str(v, limit: int = 2000) -> str:
     return re.sub(r"\s+", " ", str(v or "")).strip()[:limit]
 
 
-def _ids(v) -> list[str]:
+def _ids(v) -> list[int]:
     if not v:
         return []
     if isinstance(v, str):
@@ -161,67 +194,48 @@ def _ids(v) -> list[str]:
     return out
 
 
+def _did(v) -> str | None:
+    m = re.search(r"D-?(\d+)", str(v or ""), re.I)
+    return f"D-{int(m.group(1)):03d}" if m else None
+
+
 class Reviewer:
-    def __init__(self, llm: LLMClient, batch_size: int = 6, verify: bool = True,
-                 chunk_chars: int = 24000, log=_log):
+    def __init__(self, llm: LLMClient, batch_size: int = 7, verify: bool = True, concurrency: int = 4,
+                 effort: dict | None = None, log=_log):
         self.llm = llm
         self.batch_size = max(1, batch_size)
         self.verify = verify
-        self.chunk_chars = chunk_chars
+        self.concurrency = max(1, concurrency)
+        self.effort = {**DEFAULT_EFFORT, **(effort or {})}
         self.log = log
         self.warnings: list[str] = []
+        self.timings: list[StageTiming] = []
         self._rid: dict[int, str] = {}
+        self._t0 = 0.0
+        self._lock = threading.Lock()
 
-    # ------------------------------------------------------------------ run
-    def run(self, doc: Document) -> ReviewResult:
-        self.log("[1/6] Эвристический анализ текста…")
-        signals = heuristics.scan(doc)
-        self.log(f"      сигналов: {len(signals)}")
+    # ------------------------------------------------------------------ util
+    def _warn(self, msg: str) -> None:
+        with self._lock:
+            self.warnings.append(msg)
 
-        self.log("[2/6] Нарезка требований (LLM)…")
-        reqs = self.extract(doc)
-        self.log(f"      выделено требований: {len(reqs)}")
+    def _timed(self, stage: str, fn, *args):
+        start = time.time() - self._t0
+        try:
+            return fn(*args)
+        finally:
+            with self._lock:
+                self.timings.append(StageTiming(stage, start, time.time() - self._t0))
 
-        self.log("[3/6] Проверка каждого требования (LLM)…")
-        results, req_findings = self.check_requirements(doc, reqs, signals)
+    def _ask(self, prompt: str, tag: str, stage: str, schema: dict) -> dict:
+        return self.llm.complete_json(prompts.SYSTEM, prompt, tag=tag, schema=schema,
+                                      effort=self.effort.get(stage), fast=stage in FAST_STAGES)
 
-        self.log("[4/6] Проверка набора требований (LLM)…")
-        set_verdicts, set_findings = self.check_set(doc, reqs, req_findings, signals)
-
-        order = {r.id: i for i, r in enumerate(reqs)}
-        req_findings.sort(key=lambda f: order.get(f.requirements[0], 10 ** 6))
-        findings = req_findings + set_findings
-        for i, f in enumerate(findings, 1):
-            f.id = f"D-{i:03d}"
-        for f in req_findings:
-            results[f.requirements[0]].findings.append(f.id)
-
-        if self.verify and findings:
-            self.log("[5/6] Самопроверка замечаний (LLM)…")
-            self.verify_findings(doc, reqs, findings)
-        else:
-            self.log("[5/6] Самопроверка пропущена")
-
-        for v in set_verdicts:
-            if any(f.counted and f.scope == "set" and f.criterion == v.criterion
-                   and f.severity in ("critical", "major") for f in set_findings):
-                v.status = "issue"
-        for rr in results.values():
-            if not any(f.counted for f in findings if f.id in rr.findings):
-                rr.rewrite = None
-
-        self.log("[6/6] Итог и приоритеты (LLM)…")
-        synthesis = self.synthesize(doc, reqs, findings, set_verdicts)
-        return ReviewResult(reqs, results, findings, set_verdicts, synthesis, signals,
-                            self._uncovered(doc, reqs), self.warnings, self.verify and bool(findings))
-
-    # ------------------------------------------------------------- context
     def _doc_block(self, doc: Document, start: int = 1, end: int | None = None) -> str:
-        total = sum(len(ln.text) for ln in doc.lines)
-        if total <= MAX_FULL_CONTEXT:
+        """Весь документ (общий префикс для кэша) или окно вокруг фрагмента для очень больших документов."""
+        if sum(len(ln.text) for ln in doc.lines) <= MAX_FULL_CONTEXT:
             return prompts.document_block(doc.title, doc.numbered())
-        a = max(1, start - 150)
-        b = min(doc.line_count, (end or start) + 150)
+        a, b = max(1, start - 150), min(doc.line_count, (end or start) + 150)
         return prompts.document_block(doc.title, doc.numbered(a, b), a, b)
 
     def _catalog(self, doc: Document, reqs: list[Requirement]) -> str:
@@ -231,18 +245,94 @@ class Reviewer:
     def _rid_of(self, n: int) -> str | None:
         return self._rid.get(n)
 
-    # ------------------------------------------------------------- extract
-    def extract(self, doc: Document) -> list[Requirement]:
-        raw: list[dict] = []
-        chunks = doc.chunks(self.chunk_chars)
-        for a, b in chunks:
+    # ------------------------------------------------------------------- run
+    def run(self, doc: Document) -> ReviewResult:
+        self._t0 = time.time()
+        signals = self._timed("heuristics", heuristics.scan, doc)
+        self.log(f"[1/5] Эвристики: сигналов {len(signals)}")
+        pool = ThreadPoolExecutor(max_workers=self.concurrency, thread_name_prefix="llm")
+        try:
+            # проверка набора не зависит от нарезки — стартует сразу и идёт параллельно
+            set_future = pool.submit(self._timed, "set", self.check_set, doc, signals)
+            self.log("[2/5] Нарезка требований ∥ проверка набора…")
+            reqs = self._timed("extract", self.extract, doc, pool)
+            self.log(f"      выделено требований: {len(reqs)}")
+
+            self.log(f"[3/5] Проверка требований: {math.ceil(len(reqs) / self.batch_size)} пакетов, "
+                     f"до {self.concurrency} параллельно…")
+            results, req_findings = self._timed("check", self.check_requirements, doc, reqs, signals, pool)
+            set_verdicts, set_findings = self._set_result(set_future, doc, reqs)
+
+            order = {r.id: i for i, r in enumerate(reqs)}
+            req_findings.sort(key=lambda t: (order.get(t[1].requirements[0], 10 ** 6), t[0]))
+            findings = [f for _, f in req_findings] + set_findings
+            for i, f in enumerate(findings, 1):
+                f.id = f"D-{i:03d}"
+            for f in findings:
+                if f.scope == "requirement":
+                    results[f.requirements[0]].findings.append(f.id)
+            self._premerge_duplicates(findings)
+
+            if self.verify and findings:
+                self.log(f"[4/5] Самопроверка {len(findings)} замечаний…")
+                self._timed("verify", self.verify_findings, doc, reqs, findings, pool)
+            else:
+                self.log("[4/5] Самопроверка пропущена")
+        finally:
+            pool.shutdown(wait=False, cancel_futures=True)
+
+        for v in set_verdicts:
+            if any(f.counted and f.scope == "set" and f.criterion == v.criterion
+                   and f.severity in ("critical", "major") for f in set_findings):
+                v.status = "issue"
+        for rr in results.values():
+            if not any(f.counted for f in findings if f.id in rr.findings):
+                rr.rewrite = None
+
+        self.log("[5/5] Итог и приоритеты…")
+        synthesis = self._timed("synthesis", self.synthesize, doc, reqs, findings, set_verdicts)
+        return ReviewResult(reqs, results, findings, set_verdicts, synthesis, signals,
+                            self._uncovered(doc, reqs), self.warnings, self.verify and bool(findings),
+                            sorted(self.timings, key=lambda t: t.start), self._t0)
+
+    # --------------------------------------------------------------- extract
+    @staticmethod
+    def _extract_ranges(doc: Document) -> list[tuple[int, int]]:
+        """Делит документ на части по заголовкам (~EXTRACT_LINES_PER_PART содержательных строк)."""
+        content = sum(1 for ln in doc.lines if ln.text.strip())
+        parts = min(8, max(1, round(content / EXTRACT_LINES_PER_PART)))
+        if parts == 1:
+            return [(1, doc.line_count)]
+        target = content / parts
+        ranges, start, count = [], 1, 0
+        for ln in doc.lines:
+            if ln.is_heading and ln.no > start and count >= 0.6 * target and len(ranges) < parts - 1:
+                ranges.append((start, ln.no - 1))
+                start, count = ln.no, 0
+            if ln.text.strip():
+                count += 1
+        ranges.append((start, doc.line_count))
+        return ranges
+
+    def extract(self, doc: Document, pool: ThreadPoolExecutor) -> list[Requirement]:
+        ranges = self._extract_ranges(doc)
+        futures = []
+        for a, b in ranges:
             whole = (a, b) == (1, doc.line_count)
-            block = prompts.document_block(doc.title, doc.numbered(a, b), a, None if whole else b)
-            data = self.llm.complete_json(prompts.SYSTEM, prompts.EXTRACT.format(document=block), tag=f"extract_{a}")
-            items = data.get("requirements") or data.get("items") or []
-            raw.extend(it for it in items if isinstance(it, dict))
-            if len(chunks) > 1:
-                self.log(f"      строки {a}–{b}: {len(items)}")
+            prompt = prompts.extract_prompt(self._doc_block(doc, a, b))
+            if not whole:
+                prompt += (f"\n\nВАЖНО: выделяй требования только из строк {a}–{b}. Остальной документ — "
+                           f"контекст, его требования выделяются отдельно.")
+            futures.append(pool.submit(self._ask, prompt, f"extract_{a}", "extract", schemas.EXTRACT))
+        raw: list[dict] = []
+        for (a, b), fut in zip(ranges, futures):
+            items = fut.result().get("requirements") or []
+            for it in items:
+                if isinstance(it, dict):
+                    it["_range"] = (a, b)
+                    raw.append(it)
+        if len(ranges) > 1:
+            self.log(f"      частей: {len(ranges)} ({', '.join(f'{a}–{b}' for a, b in ranges)})")
 
         found: list[tuple[int, int, Requirement]] = []
         seen: set[tuple] = set()
@@ -256,33 +346,49 @@ class Reviewer:
                 if _overlap(quote, doc.text(lines[0], end)) >= 0.5:
                     loc = Location(lines[0], end, "lines")
             if loc.match == "none":
-                self.warnings.append(f"Нарезка: требование «{quote[:80]}» не найдено в документе и пропущено")
+                self._warn(f"Нарезка: требование «{quote[:80]}» не найдено в документе и пропущено")
                 continue
-            if loc.match != "exact" or not quote:
-                quote = clean_inline(" ".join(doc.line(i).text for i in range(loc.start, loc.end + 1)))
-            quote = clean_inline(quote)
-            key = (loc.start, loc.end, normalize(quote)[:80])
+            if loc.match == "exact" and lines and lines[1] > loc.end and lines[0] <= loc.end \
+                    and doc.valid(lines[1]) and lines[1] - loc.start < 12:
+                loc = Location(loc.start, lines[1], "exact")  # цитата — начало многострочного требования
+            a, b = it["_range"]
+            if not (a - 1 <= loc.start <= b + 1):
+                continue  # требование из чужой части — его выделит своя часть
+            kind = _str(it.get("kind"), 40).lower()
+            key = (loc.start, loc.end, normalize(quote)[:60])
             if key in seen:
                 continue
             seen.add(key)
-            kind = _str(it.get("kind"), 40).lower()
             found.append((loc.start, order, Requirement(
                 id="", doc_id=_clean_id(it.get("doc_id")),
                 section=doc.line(loc.start).section or _str(it.get("section"), 200),
-                start=loc.start, end=loc.end, quote=quote[:600], summary=_str(it.get("summary"), 300),
+                start=loc.start, end=loc.end, quote=clean_inline(quote), summary=_str(it.get("summary"), 300),
                 kind=kind if kind in KINDS_RU else "functional", match=loc.match)))
         found.sort(key=lambda t: (t[0], t[1]))
         reqs = [t[2] for t in found]
+        if not reqs:
+            raise LLMError("Модель не выделила ни одного требования — проверьте документ и модель")
+
+        # полный текст требования берём из документа, если строки не делит несколько требований
+        owners: dict[int, int] = {}
+        for r in reqs:
+            for no in range(r.start, r.end + 1):
+                owners[no] = owners.get(no, 0) + 1
+        for r in reqs:
+            if r.match != "fuzzy" and all(owners[no] == 1 for no in range(r.start, r.end + 1)):
+                full = clean_inline(" ".join(doc.line(i).text for i in range(r.start, r.end + 1)))
+                if len(full) >= len(r.quote):
+                    r.quote = full[:800]
+            elif r.match == "fuzzy":
+                r.quote = clean_inline(" ".join(doc.line(i).text for i in range(r.start, r.end + 1)))[:800]
         width = 2 if len(reqs) < 100 else 3
         self._rid = {}
         for i, r in enumerate(reqs, 1):
             r.id = f"R-{i:0{width}d}"
             self._rid[i] = r.id
-        if not reqs:
-            raise LLMError("Модель не выделила ни одного требования — проверьте документ и модель")
         return reqs
 
-    # ---------------------------------------------------------- evidence
+    # -------------------------------------------------------------- evidence
     def _evidence(self, doc: Document, raw, fallback: Requirement | None) -> list[Evidence]:
         out: list[Evidence] = []
         for e in raw if isinstance(raw, list) else ([raw] if raw else []):
@@ -310,7 +416,7 @@ class Reviewer:
         crit = normalize_criterion(iss.get("criterion"), allowed)
         if crit is None:
             crit = "CMP" if scope == "requirement" else "S-CMP"
-            self.warnings.append(f"Неизвестный критерий «{iss.get('criterion')}» заменён на {crit}")
+            self._warn(f"Неизвестный критерий «{iss.get('criterion')}» заменён на {crit}")
         return Finding(
             id="", scope=scope, requirements=reqs_ids, criterion=crit,
             severity=normalize_severity(iss.get("severity")), title=_str(iss.get("title"), 200),
@@ -318,66 +424,80 @@ class Reviewer:
             evidence=self._evidence(doc, iss.get("evidence"), fallback),
             recommendation=_str(iss.get("recommendation"), 1000))
 
-    # ------------------------------------------------------ requirements
-    def check_requirements(self, doc: Document, reqs: list[Requirement], signals: list[Signal]):
+    # ---------------------------------------------------------- requirements
+    def _check_batch(self, doc: Document, batch: list[Requirement], signals: list[Signal], catalog: str) -> dict:
+        batch_txt = "\n\n".join(
+            f"[{r.id}] ID в документе: {r.doc_id or 'нет'}; {doc.ref(r.start, r.end)}; тип: {r.kind}\n"
+            f"Текст: «{r.quote}»\n"
+            f"Подсказки эвристик: {heuristics.describe(heuristics.for_lines(signals, r.start, r.end))}"
+            for r in batch)
+        ids = [r.id for r in batch]
+        prompt = prompts.check_prompt(self._doc_block(doc, batch[0].start, batch[-1].end), catalog, batch_txt, ids)
+        return self._ask(prompt, f"check_{ids[0]}", "check", schemas.CHECK)
+
+    def check_requirements(self, doc: Document, reqs: list[Requirement], signals: list[Signal],
+                           pool: ThreadPoolExecutor):
         catalog = self._catalog(doc, reqs)
         results: dict[str, ReqResult] = {}
-        findings: list[Finding] = []
-        queue = [reqs[i:i + self.batch_size] for i in range(0, len(reqs), self.batch_size)]
+        findings: list[tuple[int, Finding]] = []
         retried: set[str] = set()
-        n_done, last_error = 0, "модель не вернула результаты"
-        while queue:
-            batch = queue.pop(0)
-            batch_txt = "\n\n".join(
-                f"[{r.id}] ID в документе: {r.doc_id or 'нет'}; {doc.ref(r.start, r.end)}; тип: {r.kind}\n"
-                f"Текст: «{r.quote}»\n"
-                f"Подсказки эвристик: {heuristics.describe(heuristics.for_lines(signals, r.start, r.end))}"
-                for r in batch)
-            ids = [r.id for r in batch]
-            prompt = prompts.check_prompt(self._doc_block(doc, batch[0].start, batch[-1].end), catalog,
-                                          batch_txt, ids)
-            try:
-                data = self.llm.complete_json(prompts.SYSTEM, prompt, tag=f"check_{ids[0]}")
-            except LLMTruncated:
-                if len(batch) > 1:
-                    mid = len(batch) // 2
-                    queue[:0] = [batch[:mid], batch[mid:]]
-                    self.log(f"      ответ обрезан — делю пакет {ids[0]}…{ids[-1]}")
-                    continue
-                self._unchecked(results, batch, "ответ модели обрезан по лимиту токенов")
-                continue
-            except LLMError as e:
-                if re.search(r"HTTP 40[0-4]|квота", str(e)):
-                    raise  # ключ, модель или квота — следующие пакеты упадут так же
-                last_error = str(e)
-                self._unchecked(results, batch, last_error[:200])
-                continue
+        pending: dict[Future, list[Requirement]] = {}
+        last_error = "модель не вернула результаты"
 
-            items = data.get("results") or data.get("items") or []
-            got: dict[str, dict] = {}
-            for it in items:
-                if not isinstance(it, dict):
+        def submit(batch: list[Requirement]) -> None:
+            pending[pool.submit(self._check_batch, doc, batch, signals, catalog)] = batch
+
+        for i in range(0, len(reqs), self.batch_size):
+            submit(reqs[i:i + self.batch_size])
+        n_done = 0
+        while pending:
+            done, _ = wait(pending, return_when=FIRST_COMPLETED)
+            for fut in done:
+                batch = pending.pop(fut)
+                ids = [r.id for r in batch]
+                try:
+                    data = fut.result()
+                except LLMTruncated:
+                    if len(batch) > 1:
+                        mid = len(batch) // 2
+                        submit(batch[:mid])
+                        submit(batch[mid:])
+                        self.log(f"      ответ обрезан — делю пакет {ids[0]}…{ids[-1]}")
+                    else:
+                        self._unchecked(results, batch, "ответ модели обрезан по лимиту токенов")
                     continue
-                nums = _ids([it.get("id")])
-                rid = self._rid_of(nums[0]) if nums else None
-                if rid in ids and rid not in got:
-                    got[rid] = it
-            missing = []
-            for r in batch:
-                it = got.get(r.id)
-                if it is None:
-                    missing.append(r)
+                except LLMError as e:
+                    if re.search(r"HTTP 40[0-4]|квота", str(e)):
+                        for f in pending:
+                            f.cancel()
+                        raise  # ключ, модель или квота — остальные пакеты упадут так же
+                    last_error = str(e)
+                    self._unchecked(results, batch, last_error[:200])
                     continue
-                results[r.id], fs = self._parse_req_result(doc, r, it)
-                findings.extend(fs)
-            n_done += len(batch) - len(missing)
-            self.log(f"      {n_done}/{len(reqs)} проверено")
-            if missing:
-                again = [r for r in missing if r.id not in retried]
-                retried.update(r.id for r in missing)
-                if again:
-                    queue.insert(0, again)
-                self._unchecked(results, [r for r in missing if r not in again], "модель не вернула результат")
+
+                got: dict[str, dict] = {}
+                for it in data.get("results") or []:
+                    if isinstance(it, dict):
+                        nums = _ids([it.get("id")])
+                        rid = self._rid_of(nums[0]) if nums else None
+                        if rid in ids and rid not in got:
+                            got[rid] = it
+                missing = []
+                for r in batch:
+                    it = got.get(r.id)
+                    if it is None:
+                        missing.append(r)
+                        continue
+                    results[r.id], fs = self._parse_req_result(doc, r, it)
+                    findings.extend((k, f) for k, f in enumerate(fs))
+                n_done += len(batch) - len(missing)
+                self.log(f"      {n_done}/{len(reqs)} проверено")
+                if missing:
+                    again = [r for r in missing if r.id not in retried]
+                    retried.update(r.id for r in missing)
+                    if again:
+                        submit(again)
+                    self._unchecked(results, [r for r in missing if r not in again], "модель не вернула результат")
         if not any(rr.checked for rr in results.values()):
             raise LLMError(f"Ни одно требование не проверено: {last_error}")
         return results, findings
@@ -385,7 +505,7 @@ class Reviewer:
     def _unchecked(self, results: dict, batch: list[Requirement], reason: str) -> None:
         for r in batch:
             results[r.id] = ReqResult(r.id, checked=False)
-            self.warnings.append(f"{r.id} не проверено: {reason}")
+            self._warn(f"{r.id} не проверено: {reason}")
 
     def _parse_req_result(self, doc: Document, r: Requirement, it: dict) -> tuple[ReqResult, list[Finding]]:
         assessment = it.get("assessment") if isinstance(it.get("assessment"), dict) else {}
@@ -410,20 +530,20 @@ class Reviewer:
             rewrite = None
         return ReqResult(r.id, True, sorted(set(na), key=INDIVIDUAL_CODES.index), rewrite if fs else None), fs
 
-    # ---------------------------------------------------------------- set
-    def check_set(self, doc: Document, reqs: list[Requirement], req_findings: list[Finding], signals: list[Signal]):
-        findings_txt = "\n".join(f"- {f.requirements[0]} [{f.criterion}, {f.severity}] {f.title}"
-                                 for f in req_findings) or "нет"
+    # ------------------------------------------------------------------- set
+    def check_set(self, doc: Document, signals: list[Signal]) -> dict:
         doc_rules = {"dup_id", "id_gap", "abbr", "placeholder", "unfilled_choice", "empty_cell"}
         sig_txt = "\n".join(f"- строка {s.start}: {s.message} — {', '.join(s.matches[:4])}"
                             for s in signals if s.rule in doc_rules) or "нет"
-        prompt = prompts.set_prompt(self._doc_block(doc), self._catalog(doc, reqs), findings_txt, sig_txt)
-        try:
-            data = self.llm.complete_json(prompts.SYSTEM, prompt, tag="set_check")
-        except LLMError as e:
-            self.warnings.append(f"Проверка набора не выполнена: {str(e)[:200]}")
-            return [SetVerdict(c, "unknown", "не проверено: ошибка обращения к модели") for c in SET_CODES], []
+        return self._ask(prompts.set_prompt(self._doc_block(doc), sig_txt), "set", "set", schemas.SET_CHECK)
 
+    def _set_result(self, fut: Future, doc: Document,
+                    reqs: list[Requirement]) -> tuple[list[SetVerdict], list[Finding]]:
+        try:
+            data = fut.result()
+        except LLMError as e:
+            self._warn(f"Проверка набора не выполнена: {str(e)[:200]}")
+            return [SetVerdict(c, "unknown", "не проверено: ошибка обращения к модели") for c in SET_CODES], []
         verdicts: dict[str, SetVerdict] = {}
         for a in data.get("assessment") or []:
             if not isinstance(a, dict):
@@ -434,48 +554,111 @@ class Reviewer:
                 verdicts[code] = SetVerdict(code, "issue" if st.startswith(("issue", "fail", "наруш", "нет"))
                                             else "ok", _str(a.get("comment"), 800))
         set_verdicts = [verdicts.get(c) or SetVerdict(c, "unknown", "модель не дала оценку") for c in SET_CODES]
-
-        by_id = {r.id: r for r in reqs}
         findings = []
         for iss in data.get("issues") or []:
             if not isinstance(iss, dict):
                 continue
-            rids = [rid for rid in (self._rid_of(n) for n in _ids(iss.get("requirements"))) if rid]
-            rids = list(dict.fromkeys(rids))
-            f = self._finding(doc, iss, "set", SET_CODES, rids, by_id.get(rids[0]) if rids else None)
-            if f.title or f.description:
-                findings.append(f)
+            f = self._finding(doc, iss, "set", SET_CODES, [], None)
+            if not (f.title or f.description):
+                continue
+            # затронутые требования — по строкам цитат (проверка набора шла параллельно нарезке)
+            rids: list[str] = []
+            for e in f.evidence:
+                if e.match != "none" and e.start:
+                    rids += [r.id for r in reqs if r.start <= e.end and r.end >= e.start]
+            f.requirements = list(dict.fromkeys(rids))[:8]
+            findings.append(f)
         return set_verdicts, findings
 
-    # ------------------------------------------------------------- verify
-    def verify_findings(self, doc: Document, reqs: list[Requirement], findings: list[Finding], per_call: int = 40):
+    # ---------------------------------------------------------------- verify
+    @staticmethod
+    def _premerge_duplicates(findings: list[Finding]) -> None:
+        """Детерминированная склейка очевидных дублей до самопроверки (не зависит от квоты модели):
+        одно противоречие, отмеченное у каждого из участвующих требований, — тот же критерий,
+        тот же набор требований и пересекающиеся строки цитат."""
+        def lines(f: Finding) -> set[int]:
+            return {n for e in f.evidence if e.start and e.match != "none" for n in range(e.start, e.end + 1)}
+
+        for j, g in enumerate(findings):
+            if g.duplicate_of or len(g.requirements) < 2:
+                continue
+            for f in findings[:j]:
+                if (not f.duplicate_of and f.scope == g.scope and f.criterion == g.criterion
+                        and set(f.requirements) == set(g.requirements) and lines(f) & lines(g)):
+                    g.duplicate_of = f.id
+                    break
+
+    @staticmethod
+    def _verify_groups(findings: list[Finding], limit: int) -> list[list[Finding]]:
+        """Кластеры связанных замечаний (общие требования или строки) — чтобы дубли попадали
+        в один запрос самопроверки; затем кластеры упаковываются в запросы до limit замечаний."""
+        parent = list(range(len(findings)))
+
+        def find(i: int) -> int:
+            while parent[i] != i:
+                parent[i] = parent[parent[i]]
+                i = parent[i]
+            return i
+
+        owner: dict[str, int] = {}
+        for i, f in enumerate(findings):
+            keys = [f"r:{r}" for r in f.requirements[:3]]
+            keys += [f"l:{n}" for e in f.evidence if e.start for n in range(e.start, min(e.end, e.start + 3) + 1)]
+            for k in keys:
+                if k in owner:
+                    parent[find(i)] = find(owner[k])
+                else:
+                    owner[k] = i
+        clusters: dict[int, list[Finding]] = {}
+        for i, f in enumerate(findings):
+            clusters.setdefault(find(i), []).append(f)
+        groups: list[list[Finding]] = []
+        for cl in sorted(clusters.values(), key=len, reverse=True):
+            for k in range(0, len(cl), limit):
+                part = cl[k:k + limit]
+                target = next((g for g in groups if len(g) + len(part) <= limit), None)
+                if target is None:
+                    groups.append(list(part))
+                else:
+                    target.extend(part)
+        order = {f.id: i for i, f in enumerate(findings)}
+        return [sorted(g, key=lambda f: order[f.id]) for g in groups]
+
+    def _verify_call(self, doc: Document, reqs_by_id: dict, catalog: str, part: list[Finding]) -> dict:
+        blocks = []
+        for f in part:
+            req_txt = "; ".join(f"{rid} ({reqs_by_id[rid].doc_id or 'без номера'}, "
+                                f"{doc.ref(reqs_by_id[rid].start, reqs_by_id[rid].end, False)})"
+                                for rid in f.requirements if rid in reqs_by_id) or "весь набор"
+            ev = "; ".join(f"{doc.ref(e.start, e.end, False) if e.start else 'место не найдено'}: «{e.quote[:200]}»"
+                           for e in f.evidence)
+            crit = BY_CODE[f.criterion]
+            blocks.append(f"{f.id} | {'набор' if f.scope == 'set' else 'требование'} | {crit.code} {crit.name} | "
+                          f"{f.severity}\n  Требования: {req_txt}\n  Суть: {f.title}. {f.description}\n"
+                          f"  Цитаты: {ev}\n  Рекомендация: {f.recommendation}")
+        ids = [f.id for f in part]
+        prompt = prompts.verify_prompt(self._doc_block(doc), catalog, "\n\n".join(blocks), ids)
+        return self._ask(prompt, f"verify_{ids[0]}", "verify", schemas.VERIFY)
+
+    def verify_findings(self, doc: Document, reqs: list[Requirement], findings: list[Finding],
+                        pool: ThreadPoolExecutor) -> None:
         by_id = {r.id: r for r in reqs}
+        catalog = self._catalog(doc, reqs)
         fmap = {f.id: f for f in findings}
         index = {f.id: i for i, f in enumerate(findings)}
-        for k in range(0, len(findings), per_call):
-            part = findings[k:k + per_call]
-            blocks = []
-            for f in part:
-                req_txt = "; ".join(f"{rid} ({by_id[rid].doc_id or 'без номера'}, {doc.ref(by_id[rid].start, by_id[rid].end, False)}): "
-                                    f"«{by_id[rid].quote[:160]}»" for rid in f.requirements if rid in by_id) or "весь набор"
-                ev = "; ".join(f"{doc.ref(e.start, e.end, False) if e.start else 'место не найдено'}: «{e.quote[:200]}»"
-                               for e in f.evidence)
-                crit = BY_CODE[f.criterion]
-                blocks.append(f"{f.id} | {'набор' if f.scope == 'set' else 'требование'} | {crit.code} {crit.name} | "
-                              f"{f.severity}\n  Требования: {req_txt}\n  Суть: {f.title}. {f.description}\n"
-                              f"  Цитаты: {ev}\n  Рекомендация: {f.recommendation}")
-            ids = [f.id for f in part]
+        groups = self._verify_groups(findings, VERIFY_PER_CALL)
+        futures = {pool.submit(self._verify_call, doc, by_id, catalog, g): g for g in groups}
+        for fut, part in futures.items():
+            ids = {f.id for f in part}
             try:
-                data = self.llm.complete_json(prompts.SYSTEM, prompts.verify_prompt(self._doc_block(doc), "\n\n".join(blocks), ids),
-                                              tag=f"verify_{ids[0]}")
+                data = fut.result()
             except LLMError as e:
-                self.warnings.append(f"Самопроверка {ids[0]}…{ids[-1]} не выполнена: {str(e)[:200]}")
+                self._warn(f"Самопроверка {min(ids)}…{max(ids)} не выполнена: {str(e)[:200]}")
                 continue
-            for v in data.get("verdicts") or data.get("items") or []:
+            for v in data.get("verdicts") or []:
                 if not isinstance(v, dict):
                     continue
-                m = re.search(r"D-?(\d+)", str(v.get("id", "")), re.I)
-                f = fmap.get(f"D-{int(m.group(1)):03d}") if m else None
+                f = fmap.get(_did(v.get("id")))
                 if f is None or f.id not in ids or f.status != "unverified":
                     continue
                 verdict = str(v.get("verdict", "")).strip().lower()
@@ -485,14 +668,12 @@ class Reviewer:
                     sev = normalize_severity(v.get("severity"))
                     if sev != f.severity:
                         f.original_severity, f.severity = f.severity, sev
-                dm = re.search(r"D-?(\d+)", str(v.get("duplicate_of") or ""), re.I)
-                if dm:
-                    did = f"D-{int(dm.group(1)):03d}"
-                    if did in fmap and did != f.id and index[did] < index[f.id]:
-                        f.duplicate_of = did
+                did = _did(v.get("duplicate_of"))
+                if did in fmap and did != f.id and index[did] < index[f.id]:
+                    f.duplicate_of = did
         # цепочки дублей сводим к корню; дубль отклонённого замечания — уже не дубль
         for f in findings:
-            seen = set()
+            seen: set[str] = set()
             while f.duplicate_of and f.duplicate_of not in seen:
                 seen.add(f.duplicate_of)
                 target = fmap[f.duplicate_of]
@@ -506,9 +687,9 @@ class Reviewer:
                 f.duplicate_of = None
         n_rej = sum(f.status == "rejected" for f in findings)
         n_dup = sum(bool(f.duplicate_of) for f in findings)
-        self.log(f"      отклонено: {n_rej}, дубликатов: {n_dup}")
+        self.log(f"      запросов: {len(groups)}; отклонено: {n_rej}, дубликатов: {n_dup}")
 
-    # ---------------------------------------------------------- synthesis
+    # ------------------------------------------------------------- synthesis
     def synthesize(self, doc: Document, reqs: list[Requirement], findings: list[Finding],
                    set_verdicts: list[SetVerdict]) -> Synthesis:
         unique = [f for f in findings if f.unique]
@@ -529,26 +710,22 @@ class Reviewer:
 
         top = crit + major
         sv = "\n".join(f"- {v.criterion} {BY_CODE[v.criterion].name}: {v.status} — {v.comment}" for v in set_verdicts)
-        prompt = prompts.SYNTHESIZE.format(
+        prompt = prompts.synth_prompt(
             title=doc.title, dev=dev, test=test, n_req=len(reqs), n_unique=len(unique), n_crit=len(crit),
             n_major=len(major), n_minor=len(minor), set_assessment=sv,
             findings="\n".join(line(f) for f in top[:80]) or "нет")
         valid = {f.id for f in unique}
         try:
-            data = self.llm.complete_json(prompts.SYSTEM, prompt, tag="synthesis")
+            data = self._ask(prompt, "synthesis", "synthesis", schemas.SYNTHESIZE)
             fixes = []
             for fx in data.get("top_fixes") or []:
                 if isinstance(fx, dict) and _str(fx.get("action")):
-                    ids = []
-                    for x in fx.get("finding_ids") or []:
-                        m = re.search(r"D-?(\d+)", str(x), re.I)
-                        if m and f"D-{int(m.group(1)):03d}" in valid:
-                            ids.append(f"D-{int(m.group(1)):03d}")
+                    ids = [d for d in (_did(x) for x in fx.get("finding_ids") or []) if d in valid]
                     fixes.append({"action": _str(fx.get("action"), 800), "finding_ids": list(dict.fromkeys(ids))})
             return Synthesis(dev, test, _str(data.get("summary"), 1500), _str(data.get("dev_rationale"), 1000),
                              _str(data.get("test_rationale"), 1000), fixes[:10], "llm")
         except LLMError as e:
-            self.warnings.append(f"Итоговый вывод сформирован правилом (модель недоступна: {str(e)[:150]})")
+            self._warn(f"Итоговый вывод сформирован правилом (модель недоступна: {str(e)[:150]})")
             fixes = [{"action": f.recommendation or f.title, "finding_ids": [f.id]} for f in top[:8]]
             return Synthesis(dev, test,
                              f"Выделено требований: {len(reqs)}; уникальных замечаний: {len(unique)}, "
@@ -557,7 +734,7 @@ class Reviewer:
                              f"Критичных дефектов, мешающих проектированию тестов: "
                              f"{sum(f.criterion in TEST_BLOCKING for f in crit)}.", fixes, "rule")
 
-    # ------------------------------------------------------------ coverage
+    # -------------------------------------------------------------- coverage
     @staticmethod
     def _uncovered(doc: Document, reqs: list[Requirement]) -> list[int]:
         covered: set[int] = set()
