@@ -38,6 +38,8 @@ def score(report: dict, expected: dict) -> dict:
         kws = [k.lower() for k in d["keywords"]]
         found = []
         for f in findings:
+            if d.get("criteria_any") and f["criterion"] not in d["criteria_any"]:
+                continue  # для противоречий засчитываем только замечания о противоречии/корректности
             by_crit = f["criterion"] in d.get("criteria", [])
             by_lines = bool(want_lines & lines_of(f)) if want_lines else by_crit
             if (by_lines or by_crit) and any(k in texts[f["id"]] for k in kws):

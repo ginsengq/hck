@@ -13,7 +13,8 @@ PROVIDERS = {
                "base": "GEMINI_BASE_URL", "default_base": "https://generativelanguage.googleapis.com",
                "title": "Google Gemini API",
                # бесплатные модели часто перегружены (503) — держим резерв и быстрые модели для простых этапов
-               "default_fallback": ["gemini-3.6-flash", "gemini-3.5-flash"],
+               # gemma-4-31b-it — открытая модель с отдельной (обычно большей) квотой бесплатного тарифа
+               "default_fallback": ["gemini-3.6-flash", "gemini-3.5-flash", "gemma-4-31b-it"],
                "default_fast": ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]},
     "openai": {"key": "OPENAI_API_KEY", "model": "OPENAI_MODEL", "default_model": "gpt-4o-mini",
                "base": "OPENAI_BASE_URL", "default_base": "https://api.openai.com/v1",
