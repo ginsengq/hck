@@ -157,6 +157,8 @@ class LLMClient:
             self.stats.calls += 1
             self.stats.records.append(rec)
         chain = self.s.chain(fast)
+        # для аналитических этапов быстрые модели — только последний резерв
+        reserve = set() if fast else set(self.s.fast_models) - {self.s.model, *self.s.fallback_models}
         key = self._cache_key(chain[0], system, user, schema, effort)
         cached = self._cache_get(key)
         if cached is not None:
@@ -167,7 +169,7 @@ class LLMClient:
         suffix, last_err = "", None
         try:
             for attempt in range(3):
-                text, model = self._run_chain(chain, system, user + suffix, schema, effort, rec)
+                text, model = self._run_chain(chain, system, user + suffix, schema, effort, rec, reserve)
                 self._trace(tag, attempt, system, user + suffix, text, rec)
                 try:
                     data = parse_json(text)
@@ -180,7 +182,8 @@ class LLMClient:
                 rec.ok = True
                 with self._lock:
                     self.stats.by_model[model] += 1
-                self._cache_put(key, {**data, "__model": model})
+                if model not in reserve:  # ответ резервной облегчённой модели не закрепляем в кэше
+                    self._cache_put(key, {**data, "__model": model})
                 return data
             raise LLMError(f"Модель трижды вернула некорректный JSON: {last_err}")
         finally:
@@ -205,11 +208,15 @@ class LLMClient:
         return sorted(m["name"] for m in data.get("models", []))
 
     # ------------------------------------------------------------ model chain
-    def _order(self, chain: list[str]) -> list[str]:
+    def _order(self, chain: list[str], reserve: set[str] = frozenset()) -> list[str]:
+        """Здоровые модели — в порядке цепочки, «остывающие» — после; резерв — всегда в конце."""
         now = time.time()
         alive = [m for m in chain if m not in self._dead]
-        return sorted(alive, key=lambda m: (self._cooldown.get(m, 0) > now, self._cooldown.get(m, 0)
-                                            if self._cooldown.get(m, 0) > now else 0))
+
+        def key(m: str):
+            until = self._cooldown.get(m, 0)
+            return (m in reserve, until > now, until if until > now else 0)
+        return sorted(alive, key=key)
 
     def _mark_fail(self, model: str, delay: float | None) -> None:
         with self._lock:
@@ -222,10 +229,11 @@ class LLMClient:
             self._fails[model] = 0
             self._cooldown[model] = 0
 
-    def _run_chain(self, chain: list[str], system: str, user: str, schema, effort, rec: CallRecord) -> tuple[str, str]:
+    def _run_chain(self, chain: list[str], system: str, user: str, schema, effort, rec: CallRecord,
+                   reserve: set[str] = frozenset()) -> tuple[str, str]:
         last = "нет доступных моделей"
         for rnd in range(self.s.max_retries + 1):
-            order = self._order(chain)
+            order = self._order(chain, reserve)
             if not order:
                 break
             # если все модели «остывают» — ждём ближайшую
@@ -247,7 +255,9 @@ class LLMClient:
 
             launch()
             while futures:
-                can_hedge = idx < len(order) and self.s.hedge_after > 0
+                # дублируем только на модель того же уровня: медленный, но сильный ответ лучше
+                # быстрого ответа облегчённой модели; резерв включается лишь после ошибок
+                can_hedge = idx < len(order) and self.s.hedge_after > 0 and order[idx] not in reserve
                 done, _ = wait(futures, timeout=self.s.hedge_after if can_hedge else None,
                                return_when=FIRST_COMPLETED)
                 if not done:

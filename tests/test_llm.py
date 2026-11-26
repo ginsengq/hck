@@ -97,6 +97,21 @@ class ChainTests(unittest.TestCase):
         self.assertLess(time.time() - t, 1.2)
         self.assertEqual(c.stats.hedges, 1)
 
+    def test_hedging_never_downgrades_analytical_stage_to_lite(self):
+        def slow(body):
+            time.sleep(0.8)
+            return _ok({"from": "main"})
+        c, http = self.run_with({"main": slow, "backup": _Resp(503, text="overloaded"), "lite": _ok({"from": "lite"})},
+                                hedge_after=0.1)
+        self.assertEqual(c.complete_json("s", "u", tag="check_1"), {"from": "main"})
+        self.assertNotIn("lite", [m for m, _ in http.calls])
+
+    def test_lite_is_last_resort_after_real_errors(self):
+        c, http = self.run_with({"main": _Resp(503, text="x"), "backup": _Resp(503, text="x"),
+                                 "lite": _ok({"from": "lite"})})
+        self.assertEqual(c.complete_json("s", "u", tag="check_1"), {"from": "lite"})
+        self.assertEqual([m for m, _ in http.calls], ["main", "backup", "lite"])
+
     def test_schema_rejected_falls_back_to_plain_json(self):
         def main(body):
             if "responseJsonSchema" in body["generationConfig"]:
