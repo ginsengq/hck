@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import subprocess
 import sys
 from datetime import datetime
@@ -13,6 +14,7 @@ from .llm import LLMClient, LLMError
 from .loader import SUPPORTED, DocumentError, load_document
 from .pipeline import DEFAULT_EFFORT, FAST_EFFORT, Reviewer
 from .report import RunMeta, render_markdown, to_json
+from .scoring import compare
 
 
 def _git(*args: str) -> str | None:
@@ -68,6 +70,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--no-json", action="store_true", help="не записывать JSON")
     ap.add_argument("--trace", help="папка для сохранения всех запросов и ответов LLM")
     ap.add_argument("--cache", help="папка дискового кэша ответов LLM (повторный прогон без обращений к модели)")
+    ap.add_argument("--baseline", help="JSON предыдущего прогона: в отчёт добавится динамика "
+                                       "(устранено / осталось / новые)")
     ap.add_argument("--list-models", action="store_true", help="показать модели, доступные по ключу, и выйти")
     ap.add_argument("--version", action="version", version=f"{AGENT_NAME} {__version__}")
     args = ap.parse_args(argv)
@@ -87,6 +91,12 @@ def main(argv: list[str] | None = None) -> int:
         in_path, out_path = Path(args.input), Path(args.output)
         if out_path.is_dir():
             out_path = out_path / "report.md"
+        baseline = None
+        if args.baseline:  # читаем до прогона: файл может совпадать с новым JSON и будет перезаписан
+            try:
+                baseline = json.loads(Path(args.baseline).read_text(encoding="utf-8"))
+            except (OSError, ValueError) as e:
+                raise ConfigError(f"Не удалось прочитать базовый прогон {args.baseline}: {e}") from e
         print(f"Документ: {in_path}", file=sys.stderr)
         doc = load_document(in_path)
         print(f"  «{doc.title}», {doc.fmt}, строк: {doc.line_count}", file=sys.stderr)
@@ -108,7 +118,8 @@ def main(argv: list[str] | None = None) -> int:
             command="python -m req_review " + " ".join(argv if argv is not None else sys.argv[1:]),
             input_display=_display(in_path), stats=llm.stats, batch_size=args.batch_size,
             verify=not args.no_verify, routing=llm.routing(), concurrency=settings.concurrency,
-            effort={**DEFAULT_EFFORT, **(effort or {})}, fast_models=list(settings.fast_models))
+            effort={**DEFAULT_EFFORT, **(effort or {})}, fast_models=list(settings.fast_models),
+            baseline=compare(result, doc.sha256, baseline, _display(Path(args.baseline))) if baseline else None)
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(render_markdown(doc, result, meta), encoding="utf-8")
         print(f"\nОтчёт: {out_path}", file=sys.stderr)

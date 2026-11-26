@@ -21,9 +21,9 @@ from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from dataclasses import dataclass, field
 
 from . import heuristics, prompts, schemas
-from .criteria import (BY_CODE, INDIVIDUAL_CODES, SET_CODES, TEST_BLOCKING, apply_severity_policy,
-                       normalize_criterion, normalize_severity)
-from .heuristics import Signal
+from .criteria import (BY_CODE, INDIVIDUAL_CODES, NFR_BY_KEY, NFR_KEYS, SET_CODES, TEST_BLOCKING,
+                       apply_severity_policy, normalize_criterion, normalize_severity)
+from .heuristics import INJECTION_RULES, Signal
 from .llm import LLMClient, LLMError, LLMTruncated
 from .loader import Document, Location, clean_inline, normalize
 
@@ -35,14 +35,20 @@ KINDS_RU = {
 MAX_FULL_CONTEXT = 300_000   # символов: больше — передаём окно вокруг фрагмента
 EXTRACT_LINES_PER_PART = 45  # содержательных строк на одну параллельную часть нарезки
 VERIFY_PER_CALL = 30         # замечаний в одном запросе самопроверки
+MAX_REPAIR_ROUNDS = 2        # итераций цикла «контроль качества → исправление»
+GROUNDED = {"exact", "fuzzy", "lines"}  # цитата найдена в документе
 
 # уровень «размышлений» модели по этапам: None — значение модели по умолчанию
-DEFAULT_EFFORT = {"extract": "low", "set": None, "check": None, "verify": "low", "synthesis": "low"}
-FAST_EFFORT = {"extract": "minimal", "set": "low", "check": "low", "verify": "minimal", "synthesis": "minimal"}
+DEFAULT_EFFORT = {"extract": "low", "set": None, "check": None, "verify": "low", "repair": "low",
+                  "synthesis": "low"}
+FAST_EFFORT = {"extract": "minimal", "set": "low", "check": "low", "verify": "minimal", "repair": "minimal",
+               "synthesis": "minimal"}
 
 FAST_STAGES = {"extract", "synthesis"}  # механические этапы — на быстрые модели цепочки
+ANALYTIC_STAGES = ("check", "set", "verify", "repair")
 STAGE_RU = {"heuristics": "Эвристики", "extract": "Нарезка", "set": "Проверка набора",
-            "check": "Проверка требований", "verify": "Самопроверка", "synthesis": "Итог"}
+            "check": "Проверка требований", "verify": "Самопроверка", "repair": "Контроль качества",
+            "synthesis": "Итог"}
 
 
 @dataclass
@@ -82,6 +88,8 @@ class Finding:
     verify_note: str = ""
     duplicate_of: str | None = None
     severity_changed_by: list[str] = field(default_factory=list)  # самопроверка, политика
+    question: str | None = None   # вопрос автору требований
+    repaired: str = ""            # что исправлено на этапе контроля качества
 
     @property
     def counted(self) -> bool:
@@ -90,6 +98,11 @@ class Finding:
     @property
     def unique(self) -> bool:
         return self.counted and not self.duplicate_of
+
+    @property
+    def grounded(self) -> bool:
+        """Есть цитата, найденная в документе (а не только привязка к месту требования)."""
+        return any(e.match in GROUNDED for e in self.evidence)
 
 
 @dataclass
@@ -127,6 +140,22 @@ class StageTiming:
 
 
 @dataclass
+class NfrCoverage:
+    category: str
+    status: str  # covered | partial | missing | na | unknown
+    comment: str
+    evidence: list[Evidence] = field(default_factory=list)
+
+
+@dataclass
+class GateCheck:
+    code: str
+    title: str
+    status: str  # PASS | WARN | FAIL
+    detail: str
+
+
+@dataclass
 class ReviewResult:
     requirements: list[Requirement]
     req_results: dict[str, ReqResult]
@@ -139,6 +168,9 @@ class ReviewResult:
     verified: bool
     timings: list[StageTiming] = field(default_factory=list)
     started_at: float = 0.0
+    nfr_coverage: list[NfrCoverage] = field(default_factory=list)
+    gate: list[GateCheck] = field(default_factory=list)
+    repair_rounds: int = 0
 
 
 # --------------------------------------------------------------------------- #
@@ -182,6 +214,11 @@ def _str(v, limit: int = 2000) -> str:
     return re.sub(r"\s+", " ", str(v or "")).strip()[:limit]
 
 
+def _opt(v, limit: int = 2000) -> str | None:
+    s = _str(v, limit)
+    return None if s.lower() in ("", "null", "none", "нет", "—", "-") else s
+
+
 def _ids(v) -> list[int]:
     if not v:
         return []
@@ -214,6 +251,8 @@ class Reviewer:
         self._rid: dict[int, str] = {}
         self._t0 = 0.0
         self._lock = threading.Lock()
+        self.system = prompts.SYSTEM
+        self._repair_rounds = 0
 
     # ------------------------------------------------------------------ util
     def _warn(self, msg: str) -> None:
@@ -229,7 +268,7 @@ class Reviewer:
                 self.timings.append(StageTiming(stage, start, time.time() - self._t0))
 
     def _ask(self, prompt: str, tag: str, stage: str, schema: dict) -> dict:
-        return self.llm.complete_json(prompts.SYSTEM, prompt, tag=tag, schema=schema,
+        return self.llm.complete_json(self.system, prompt, tag=tag, schema=schema,
                                       effort=self.effort.get(stage), fast=stage in FAST_STAGES)
 
     def _doc_block(self, doc: Document, start: int = 1, end: int | None = None) -> str:
@@ -250,19 +289,22 @@ class Reviewer:
     def run(self, doc: Document) -> ReviewResult:
         self._t0 = time.time()
         signals = self._timed("heuristics", heuristics.scan, doc)
-        self.log(f"[1/5] Эвристики: сигналов {len(signals)}")
+        inj = heuristics.injection_lines(signals)
+        self.system = prompts.system_prompt(inj)  # защита ввода: явное предупреждение модели о строках
+        self.log(f"[1/6] Эвристики: сигналов {len(signals)}"
+                 + (f"; подозрение на prompt-инъекцию/скрытый текст в строках {inj[:10]}" if inj else ""))
         pool = ThreadPoolExecutor(max_workers=self.concurrency, thread_name_prefix="llm")
         try:
             # проверка набора не зависит от нарезки — стартует сразу и идёт параллельно
             set_future = pool.submit(self._timed, "set", self.check_set, doc, signals)
-            self.log("[2/5] Нарезка требований ∥ проверка набора…")
+            self.log("[2/6] Нарезка требований ∥ проверка набора…")
             reqs = self._timed("extract", self.extract, doc, pool)
             self.log(f"      выделено требований: {len(reqs)}")
 
-            self.log(f"[3/5] Проверка требований: {math.ceil(len(reqs) / self.batch_size)} пакетов, "
+            self.log(f"[3/6] Проверка требований: {math.ceil(len(reqs) / self.batch_size)} пакетов, "
                      f"до {self.concurrency} параллельно…")
             results, req_findings = self._timed("check", self.check_requirements, doc, reqs, signals, pool)
-            set_verdicts, set_findings = self._set_result(set_future, doc, reqs)
+            set_verdicts, set_findings, nfr = self._set_result(set_future, doc, reqs)
 
             order = {r.id: i for i, r in enumerate(reqs)}
             req_findings.sort(key=lambda t: (order.get(t[1].requirements[0], 10 ** 6), t[0]))
@@ -275,12 +317,15 @@ class Reviewer:
             self._premerge_duplicates(findings)
 
             if self.verify and findings:
-                self.log(f"[4/5] Самопроверка {len(findings)} замечаний…")
+                self.log(f"[4/6] Самопроверка {len(findings)} замечаний…")
                 self._timed("verify", self.verify_findings, doc, reqs, findings, pool)
             else:
-                self.log("[4/5] Самопроверка пропущена")
+                self.log("[4/6] Самопроверка пропущена")
         finally:
             pool.shutdown(wait=False, cancel_futures=True)
+
+        self.log("[5/6] Контроль качества отчёта…")
+        self._timed("repair", self.repair_report, doc, reqs, results, findings)
 
         for f in findings:
             sev = apply_severity_policy(f.criterion, f.severity)
@@ -296,11 +341,16 @@ class Reviewer:
             if not any(f.counted for f in findings if f.id in rr.findings):
                 rr.rewrite = None
 
-        self.log("[5/5] Итог и приоритеты…")
+        self.log("[6/6] Итог и приоритеты…")
         synthesis = self._timed("synthesis", self.synthesize, doc, reqs, findings, set_verdicts)
+        gate = self.quality_gate(reqs, results, findings, set_verdicts, nfr, signals)
+        failed = [g for g in gate if g.status != "PASS"]
+        self.log(f"      контроль качества: {len(gate) - len(failed)}/{len(gate)} PASS"
+                 + (f"; внимание: {', '.join(g.code for g in failed)}" if failed else ""))
         return ReviewResult(reqs, results, findings, set_verdicts, synthesis, signals,
                             self._uncovered(doc, reqs), self.warnings, self.verify and bool(findings),
-                            sorted(self.timings, key=lambda t: t.start), self._t0)
+                            sorted(self.timings, key=lambda t: t.start), self._t0,
+                            nfr_coverage=nfr, gate=gate, repair_rounds=self._repair_rounds)
 
     # --------------------------------------------------------------- extract
     @staticmethod
@@ -429,7 +479,7 @@ class Reviewer:
             severity=normalize_severity(iss.get("severity")), title=_str(iss.get("title"), 200),
             description=_str(iss.get("description"), 1500),
             evidence=self._evidence(doc, iss.get("evidence"), fallback),
-            recommendation=_str(iss.get("recommendation"), 1000))
+            recommendation=_str(iss.get("recommendation"), 1000), question=_opt(iss.get("question"), 500))
 
     # ---------------------------------------------------------- requirements
     def _check_batch(self, doc: Document, batch: list[Requirement], signals: list[Signal], catalog: str) -> dict:
@@ -545,12 +595,26 @@ class Reviewer:
         return self._ask(prompts.set_prompt(self._doc_block(doc), sig_txt), "set", "set", schemas.SET_CHECK)
 
     def _set_result(self, fut: Future, doc: Document,
-                    reqs: list[Requirement]) -> tuple[list[SetVerdict], list[Finding]]:
+                    reqs: list[Requirement]) -> tuple[list[SetVerdict], list[Finding], list[NfrCoverage]]:
         try:
             data = fut.result()
         except LLMError as e:
             self._warn(f"Проверка набора не выполнена: {str(e)[:200]}")
-            return [SetVerdict(c, "unknown", "не проверено: ошибка обращения к модели") for c in SET_CODES], []
+            return ([SetVerdict(c, "unknown", "не проверено: ошибка обращения к модели") for c in SET_CODES], [],
+                    [NfrCoverage(k, "unknown", "не проверено: ошибка обращения к модели") for k in NFR_KEYS])
+        nfr: dict[str, NfrCoverage] = {}
+        for c in data.get("nfr_coverage") or []:
+            if not isinstance(c, dict):
+                continue
+            key = str(c.get("category", "")).strip().lower()
+            if key not in NFR_BY_KEY or key in nfr:
+                continue
+            st = str(c.get("status", "")).strip().lower()
+            st = st if st in ("covered", "partial", "missing", "na") else "unknown"
+            if key == "security" and st == "na":
+                st = "missing"  # безопасность оценивается всегда
+            nfr[key] = NfrCoverage(key, st, _str(c.get("comment"), 800), self._evidence(doc, c.get("evidence"), None))
+        nfr_list = [nfr.get(k) or NfrCoverage(k, "unknown", "модель не дала оценку") for k in NFR_KEYS]
         verdicts: dict[str, SetVerdict] = {}
         for a in data.get("assessment") or []:
             if not isinstance(a, dict):
@@ -575,7 +639,126 @@ class Reviewer:
                     rids += [r.id for r in reqs if r.start <= e.end and r.end >= e.start]
             f.requirements = list(dict.fromkeys(rids))[:8]
             findings.append(f)
-        return set_verdicts, findings
+        return set_verdicts, findings, nfr_list
+
+    # ---------------------------------------------------------------- repair
+    def repair_report(self, doc: Document, reqs: list[Requirement], results: dict[str, ReqResult],
+                      findings: list[Finding]) -> None:
+        """Цикл «контроль качества → исправление»: замечания без найденной цитаты и требования
+        с дефектами без исправленной формулировки возвращаются модели одним запросом (до
+        MAX_REPAIR_ROUNDS итераций). Что так и не исправлено, отражается в контроле качества отчёта."""
+        by_id = {r.id: r for r in reqs}
+        fmap = {f.id: f for f in findings}
+        for rnd in range(1, MAX_REPAIR_ROUNDS + 1):
+            weak = [f for f in findings if f.counted and not f.grounded]
+            no_rewrite = [rr for rr in results.values()
+                          if rr.checked and not rr.rewrite and any(fmap[x].counted for x in rr.findings)]
+            if not weak and not no_rewrite:
+                if rnd == 1:
+                    self.log("      исправления не требуются")
+                return
+            f_txt = "\n".join(
+                f"- {f.id} | {', '.join(f.requirements) or 'набор'} | {f.criterion} {BY_CODE[f.criterion].name} | "
+                f"{f.title}. {f.description[:300]} | цитаты модели (не найдены): "
+                + "; ".join(f"«{e.quote[:150]}»" for e in f.evidence if e.match == "none")
+                for f in weak)
+            r_txt = "\n".join(
+                f"- {rr.req_id} ({by_id[rr.req_id].doc_id or 'без номера'}, "
+                f"{doc.ref(by_id[rr.req_id].start, by_id[rr.req_id].end, False)}): «{by_id[rr.req_id].quote[:300]}» — "
+                f"дефекты: " + "; ".join(fmap[x].title for x in rr.findings if fmap[x].counted)
+                for rr in no_rewrite if rr.req_id in by_id)
+            self.log(f"      итерация {rnd}: замечаний без цитаты {len(weak)}, требований без формулировки "
+                     f"{len(no_rewrite)}")
+            try:
+                data = self._ask(prompts.repair_prompt(self._doc_block(doc), f_txt, r_txt), f"repair_{rnd}",
+                                 "repair", schemas.REPAIR)
+            except LLMError as e:
+                self._warn(f"Контроль качества: исправление не выполнено ({str(e)[:150]})")
+                return
+            self._repair_rounds = rnd
+            weak_ids = {f.id for f in weak}
+            for item in data.get("findings") or []:
+                if not isinstance(item, dict):
+                    continue
+                f = fmap.get(_did(item.get("id")))
+                if f is None or f.id not in weak_ids:
+                    continue
+                if item.get("drop") is True:
+                    f.status, f.duplicate_of = "rejected", None
+                    f.verify_note = "снято контролем качества: " + (_str(item.get("reason"), 300) or "нет опоры в тексте")
+                    f.repaired = "снято: дефект не привязан к тексту документа"
+                    continue
+                ev = [e for e in self._evidence(doc, item.get("evidence"), None) if e.match in GROUNDED]
+                if ev:
+                    f.evidence = ev + [e for e in f.evidence if e.match == "requirement"]
+                    f.repaired = "цитата уточнена контролем качества"
+            no_rw_ids = {rr.req_id for rr in no_rewrite}
+            for item in data.get("rewrites") or []:
+                if not isinstance(item, dict):
+                    continue
+                nums = _ids([item.get("id")])
+                rid = self._rid_of(nums[0]) if nums else None
+                text = _opt(item.get("rewrite"), 2000)
+                if rid in no_rw_ids and text:
+                    results[rid].rewrite = text
+
+    # ----------------------------------------------------------- quality gate
+    def quality_gate(self, reqs: list[Requirement], results: dict[str, ReqResult], findings: list[Finding],
+                     set_verdicts: list[SetVerdict], nfr: list[NfrCoverage], signals: list[Signal]) -> list[GateCheck]:
+        """Детерминированный контроль отчёта по требованиям ТЗ и собственным контрактам агента."""
+        def st(ok: bool, soft: bool = False) -> str:
+            return "PASS" if ok else ("WARN" if soft else "FAIL")
+
+        g: list[GateCheck] = []
+        checked = sum(1 for r in reqs if results.get(r.id) and results[r.id].checked)
+        g.append(GateCheck("G1", "Каждое выделенное требование проверено по всем критериям",
+                           st(checked == len(reqs)), f"{checked} из {len(reqs)}"))
+        exact = sum(r.match == "exact" for r in reqs)
+        g.append(GateCheck("G2", "Цитаты нарезки найдены в документе", "PASS",
+                           f"{len(reqs)} из {len(reqs)} (дословно: {exact}, по строкам или приближённо: "
+                           f"{len(reqs) - exact}); не найденные в тексте отброшены при нарезке"))
+        counted = [f for f in findings if f.counted]
+        grounded = [f for f in counted if f.grounded]
+        anchored = [f for f in counted if not f.grounded and any(e.match == "requirement" for e in f.evidence)]
+        floating = [f for f in counted if not f.grounded and f not in anchored]
+        g.append(GateCheck("G3", "Каждое нарушение ссылается на конкретное место документа",
+                           "PASS" if not anchored and not floating else ("FAIL" if floating else "WARN"),
+                           f"с дословной цитатой: {len(grounded)} из {len(counted)}; привязаны только к месту "
+                           f"требования: {len(anchored)}; без места: {len(floating)}"
+                           + (f" ({', '.join(f.id for f in floating[:8])})" if floating else "")))
+        need = [rr for rr in results.values() if rr.checked and any(f.counted for f in findings if f.id in rr.findings)]
+        g.append(GateCheck("G4", "Для каждого требования с дефектами предложена исправленная формулировка",
+                           st(all(rr.rewrite for rr in need), soft=True),
+                           f"{sum(1 for rr in need if rr.rewrite)} из {len(need)}"))
+        unknown = [v.criterion for v in set_verdicts if v.status == "unknown"]
+        g.append(GateCheck("G5", "Набор оценён по всем критериям ISO 29148 п. 5.2.6 и IEEE 830 п. 4.3",
+                           st(not unknown), "все оценены" if not unknown else "не оценены: " + ", ".join(unknown)))
+        nfr_unknown = [c.category for c in nfr if c.status == "unknown"]
+        g.append(GateCheck("G6", "Покрытие НФТ оценено по всем категориям, включая безопасность",
+                           st(not nfr_unknown, soft=True),
+                           f"{len(nfr) - len(nfr_unknown)} из {len(nfr)} категорий"
+                           + (f"; не оценены: {', '.join(nfr_unknown)}" if nfr_unknown else "")))
+        if self.verify:
+            unver = [f for f in counted if f.status == "unverified"]
+            g.append(GateCheck("G7", "Все нарушения прошли самопроверку", st(not unver, soft=True),
+                               f"без вердикта: {len(unver)} из {len(counted)}"))
+        else:
+            g.append(GateCheck("G7", "Все нарушения прошли самопроверку", "WARN", "самопроверка отключена (--no-verify)"))
+        q_need = [f for f in counted if f.unique and f.severity in ("critical", "major")]
+        q_have = [f for f in q_need if f.question]
+        g.append(GateCheck("G8", "К критичным и существенным нарушениям сформулированы вопросы автору",
+                           st(len(q_have) == len(q_need), soft=True), f"{len(q_have)} из {len(q_need)}"))
+        fast = set(getattr(getattr(self.llm, "s", None), "fast_models", None) or [])
+        recs = [r for r in getattr(self.llm.stats, "records", []) if r.stage in ANALYTIC_STAGES and r.ok]
+        lite = [r for r in recs if r.model in fast]
+        g.append(GateCheck("G9", "Аналитические этапы выполнены основными моделями", st(not lite, soft=True),
+                           f"облегчёнными моделями: {len(lite)} из {len(recs)} запросов" if recs else "нет данных"))
+        inj = [s for s in signals if s.rule in INJECTION_RULES]
+        lines = heuristics.injection_lines(signals)
+        g.append(GateCheck("G10", "Документ проверен на prompt-инъекции и скрытый текст", st(not inj, soft=True),
+                           "не обнаружено" if not inj else
+                           f"фрагментов: {len(inj)}, строки {', '.join(map(str, lines[:12]))}; обработаны как данные"))
+        return g
 
     # ---------------------------------------------------------------- verify
     @staticmethod

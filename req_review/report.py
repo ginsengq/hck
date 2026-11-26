@@ -6,11 +6,15 @@ from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass
 from datetime import datetime
 
-from .criteria import (BY_CODE, INDIVIDUAL, INDIVIDUAL_CODES, SET, SEVERITY_ICON, SEVERITY_RU,
-                       TEST_BLOCKING)
+from .criteria import (BY_CODE, INDIVIDUAL, INDIVIDUAL_CODES, NFR_BY_KEY, NFR_CATEGORIES, NFR_STATUS_RU, SET,
+                       SEVERITY_ICON, SEVERITY_RU, TEST_BLOCKING)
+from .heuristics import INJECTION_RULES, injection_lines
 from .llm import LLMStats
 from .loader import Document
-from .pipeline import KINDS_RU, Evidence, Finding, ReviewResult
+from .pipeline import GROUNDED, KINDS_RU, Evidence, Finding, ReviewResult
+from .scoring import FORMULA, BaselineDiff, score_document
+
+GATE_ICON = {"PASS": "✅ [PASS]", "WARN": "⚠️ [WARN]", "FAIL": "❌ [FAIL]"}
 
 VERDICT_ICON = {"Нет": "❌", "Условно": "⚠️", "Да": "✅"}
 SEV_ORDER = {"critical": 0, "major": 1, "minor": 2}
@@ -31,6 +35,7 @@ class RunMeta:
     concurrency: int = 1
     effort: dict | None = None
     fast_models: list[str] | None = None
+    baseline: BaselineDiff | None = None
 
 
 # --------------------------------------------------------------------------- #
@@ -102,6 +107,7 @@ def _place(doc: Document, f: Finding) -> str:
 class _Renderer:
     def __init__(self, doc: Document, res: ReviewResult, meta: RunMeta):
         self.doc, self.res, self.meta = doc, res, meta
+        self.score = score_document(res)
         self.out: list[str] = []
         self.reqs = {r.id: r for r in res.requirements}
         self.counted = [f for f in res.findings if f.counted]
@@ -124,11 +130,14 @@ class _Renderer:
     def render(self) -> str:
         s = self.res.synthesis
         crit = sum(f.severity == "critical" for f in self.unique)
+        gate_ok = sum(g.status == "PASS" for g in self.res.gate)
         self.w("# Отчёт о проверке требований", "",
-               f"> **Документ:** {self.doc.title} · **Требований:** {len(self.res.requirements)} · "
+               f"> **Документ:** {self.doc.title} · **Оценка:** {self.score.label} · "
+               f"**Требований:** {len(self.res.requirements)} · "
                f"**Уникальных нарушений:** {len(self.unique)} (критичных: {crit}) · "
                f"**Начинать разработку:** {VERDICT_ICON[s.dev]} {s.dev} · "
-               f"**Тестирование:** {VERDICT_ICON[s.test]} {s.test}", "",
+               f"**Тестирование:** {VERDICT_ICON[s.test]} {s.test}"
+               + (f" · **Контроль качества отчёта:** {gate_ok}/{len(self.res.gate)}" if self.res.gate else ""), "",
                "Отчёт сформирован агентом автоматически; ссылки «строка N» указывают на строки проверяемого "
                "документа, цитаты приведены дословно.", "")
         self.toc()
@@ -138,6 +147,7 @@ class _Renderer:
         self.set_level()
         self.summary()
         self.verdict()
+        self.gate()
         self.appendices()
         return "\n".join(self.out).rstrip() + "\n"
 
@@ -146,7 +156,8 @@ class _Renderer:
                "[2. Нарезка требований](#2-нарезка-требований) · "
                "[3. Проверка каждого требования](#3-проверка-каждого-требования) · "
                "[4. Проверка набора требований](#4-проверка-набора-требований) · "
-               "[5. Сводка](#5-сводка) · [6. Итог](#6-итог) · [Приложения](#приложения)", "")
+               "[5. Сводка](#5-сводка) · [6. Итог](#6-итог) · "
+               "[7. Контроль качества отчёта](#7-контроль-качества-отчёта) · [Приложения](#приложения)", "")
 
     # ------------------------------------------------------------- passport
     def passport(self) -> None:
@@ -172,12 +183,26 @@ class _Renderer:
                f"| Модель | {_cell(m.model)}; {_cell(m.routing)} |",
                f"| Ответы получены от | {_cell(used)} |")
         fast = set(m.fast_models or [])
-        analytic = [r for r in st.records if r.stage in ("check", "set", "verify") and r.ok]
+        analytic = [r for r in st.records if r.stage in ("check", "set", "verify", "repair") and r.ok]
         degraded = [r for r in analytic if r.model in fast]
         if degraded:
             self.w(f"| ⚠️ Качество | {len(degraded)} из {len(analytic)} аналитических запросов (проверка требований, "
                    f"набора, самопроверка) обслужены облегчёнными моделями из-за перегрузки или исчерпания квоты "
                    f"основных — оценка серьёзности может быть менее точной; рекомендуется повторный прогон |")
+        inj = [s for s in self.res.signals if s.rule in INJECTION_RULES]
+        if inj:
+            self.w(f"| ⚠️ Безопасность ввода | В документе {len(inj)} фрагм. текста, обращённого к ИИ-модели, или "
+                   f"скрытого текста (строки {_ranges(injection_lines(self.res.signals))}). Агент обработал их как "
+                   f"данные и предупредил модель; см. [приложение А](#приложение-а-автоматические-сигналы-эвристики) |")
+        if self.res.gate:
+            ok = sum(g.status == "PASS" for g in self.res.gate)
+            bad = ", ".join(f"{g.code} {g.status}" for g in self.res.gate if g.status != "PASS")
+            self.w(f"| Контроль качества отчёта | {ok} из {len(self.res.gate)} проверок PASS"
+                   + (f" ({bad})" if bad else "") + f"; итераций исправления: {self.res.repair_rounds} — "
+                   f"см. [раздел 7](#7-контроль-качества-отчёта) |")
+        if m.baseline:
+            self.w(f"| Базовый прогон | `{_cell(m.baseline.file)}` от {m.baseline.started[:19].replace('T', ' ')} — "
+                   f"см. [динамику](#динамика-относительно-предыдущего-прогона) |")
         self.w(f"| Версия агента | {_cell(m.agent_version)} |",
                "| Критерии | ISO/IEC/IEEE 29148:2018 п. 5.2.5, 5.2.6 (язык — п. 5.2.7); IEEE Std 830-1998 п. 4.3 "
                "(расшифровка — [приложение Г](#приложение-г-критерии-проверки)) |",
@@ -276,6 +301,10 @@ class _Renderer:
             self.w(f"- **{label}:** " + ", ".join(_r(x) for x in reqs))
         if f.recommendation:
             self.w(f"- **Как исправить:** {f.recommendation}")
+        if f.question:
+            self.w(f"- **Вопрос автору:** {f.question}")
+        if f.repaired:
+            self.w(f"- **Контроль качества:** {f.repaired}")
         if f.status == "confirmed":
             self.w("- **Самопроверка:** подтверждено" + (f" — {f.verify_note}" if f.verify_note else ""))
         elif f.status == "unverified" and self.meta.verify:
@@ -298,12 +327,68 @@ class _Renderer:
             refs = f" (замечаний: {n})" if n else ""
             self.w(f"| {c.code} | {c.name} | {c.source} | {icon.get(v.status, v.status)}{refs} | {_cell(v.comment)} |")
         self.w("")
+        self.nfr()
         set_fs = sorted([f for f in self.counted if f.scope == "set"], key=lambda f: (SEV_ORDER[f.severity], f.id))
         self.w("### Замечания к набору требований", "")
         if not set_fs:
             self.w("Замечаний уровня набора нет.", "")
         for f in set_fs:
             self.finding(f, show_reqs=True)
+
+    def nfr(self) -> None:
+        if not self.res.nfr_coverage:
+            return
+        cnt = Counter(c.status for c in self.res.nfr_coverage)
+        self.w("### Покрытие нефункциональных требований", "",
+               "Категории модели качества ISO/IEC 25010 плюс интерфейсы и соответствие нормам (IEEE 830 п. 5.3). "
+               "Безопасность оценивается всегда. Пороги и нормы, которых нет в документе, агент не придумывает: "
+               "их отсутствие отмечается как «Не описано». "
+               f"Итого: покрыто {cnt['covered']}, частично {cnt['partial']}, не описано {cnt['missing']}, "
+               f"неприменимо {cnt['na']}.", "",
+               "| Категория | Источник | Статус | Где в документе | Чего не хватает |",
+               "| :--- | :--- | :--- | :--- | :--- |")
+        for c in self.res.nfr_coverage:
+            cat = NFR_BY_KEY[c.category]
+            where = "; ".join(self.doc.ref(e.start, e.end, section=False) for e in c.evidence if e.match in GROUNDED)
+            self.w(f"| {cat.name} | {cat.source} | {NFR_STATUS_RU.get(c.status, c.status)} | {where or '—'} | "
+                   f"{_cell(c.comment)} |")
+        self.w("")
+
+    def doc_score(self) -> None:
+        sc = self.score
+        self.w("### Оценка документа", "",
+               f"**{sc.label}** — средний балл требований {sc.requirements_avg:g}, штраф за замечания к набору "
+               f"{sc.set_penalty}. Оценка считается детерминированно из подтверждённых нарушений ({FORMULA}).", "",
+               "| Раздел | Требований | С дефектами | 🔴 | 🟠 | 🟡 | Оценка |",
+               "| :--- | :---: | :---: | :---: | :---: | :---: | :--- |")
+        for s in sorted(self.score.sections, key=lambda s: s.score):
+            self.w(f"| {_cell(s.name)} | {s.requirements} | {s.with_defects} | {s.severities['critical'] or ''} | "
+                   f"{s.severities['major'] or ''} | {s.severities['minor'] or ''} | **{s.grade}** ({s.score}/100) |")
+        self.w("")
+
+    def dynamics(self) -> None:
+        b = self.meta.baseline
+        if not b:
+            return
+        sev = {k: SEVERITY_ICON.get(k, "") for k in SEVERITY_ICON}
+        self.w("### Динамика относительно предыдущего прогона", "",
+               f"Базовый прогон: `{_cell(b.file)}` от {b.started[:19].replace('T', ' ')}"
+               + (f", оценка тогда — {b.score_before}, сейчас — {self.score.label}" if b.score_before else "")
+               + ". Замечания сопоставлены по критерию, цитатам и сути, без номеров строк: после правок они сдвигаются.",
+               "")
+        if b.same_document:
+            self.w("> Документ не менялся (тот же SHA-256): различия отражают разброс модели, а не правки текста.", "")
+        self.w("| Изменение | Количество |", "| :--- | ---: |",
+               f"| ✅ Устранено (было в прошлом прогоне, сейчас не найдено) | {len(b.fixed)} |",
+               f"| ⏳ Осталось | {len(b.remaining)} |",
+               f"| 🆕 Новые замечания | {len(b.new)} |", "")
+        if b.fixed:
+            self.w("**Устранено:**", "")
+            for x in b.fixed[:40]:
+                self.w(f"- {x['id']} {sev.get(x.get('severity'), '')} {x.get('criterion', '')} — {_cell(x.get('title'))}")
+            self.w("")
+        if b.new:
+            self.w("**Новые:** " + ", ".join(_d(x) for x in b.new[:60]), "")
 
     # -------------------------------------------------------------- summary
     def summary(self) -> None:
@@ -327,8 +412,11 @@ class _Renderer:
                f"| Уникальных нарушений (без дубликатов) | {len(self.unique)} — 🔴 критичных: {sev['critical']}, "
                f"🟠 существенных: {sev['major']}, 🟡 незначительных: {sev['minor']} |",
                f"| Дубликатов (тот же дефект у другого требования) | {dups} |",
-               f"| Отклонено самопроверкой | {rejected if self.meta.verify else 'самопроверка отключена'} |",
+               f"| Отклонено самопроверкой и контролем качества | "
+               f"{rejected if self.meta.verify else 'самопроверка отключена'} |",
                f"| Сигналов эвристик | {len(self.res.signals)} |", "")
+        self.doc_score()
+        self.dynamics()
 
         self.w("### Нарушения по критериям", "",
                "| Критерий | Источник | Всего | 🔴 | 🟠 | 🟡 |", "| :--- | :--- | :---: | :---: | :---: | :---: |")
@@ -376,6 +464,35 @@ class _Renderer:
         for i, fx in enumerate(s.top_fixes, 1):
             ids = fx.get("finding_ids") or []
             self.w(f"{i}. {fx['action']}" + (f" — закрывает {', '.join(_d(x) for x in ids)}" if ids else ""))
+        self.w("")
+        qs = sorted([f for f in self.unique if f.question and f.severity in ("critical", "major")],
+                    key=lambda f: (SEV_ORDER[f.severity], f.id))
+        self.w("### Вопросы к автору требований", "")
+        if not qs:
+            self.w("Открытых вопросов нет.", "")
+            return
+        self.w("Ответы на эти вопросы устраняют критичные и существенные дефекты; удобно разобрать их на "
+               "встрече с владельцем требований.", "")
+        for i, f in enumerate(qs[:30], 1):
+            where = ", ".join(_r(x) for x in f.requirements[:3]) or "набор"
+            self.w(f"{i}. {SEVERITY_ICON[f.severity]} {f.question} — {where}, {_d(f.id)}")
+        if len(qs) > 30:
+            self.w(f"- … и ещё {len(qs) - 30} — см. замечания в разделах 3 и 4")
+        self.w("")
+
+    # --------------------------------------------------------- quality gate
+    def gate(self) -> None:
+        if not self.res.gate:
+            return
+        ok = sum(g.status == "PASS" for g in self.res.gate)
+        self.w("## 7. Контроль качества отчёта", "",
+               "Детерминированные проверки отчёта по требованиям ТЗ и контрактам агента. Перед выпуском агент "
+               "вернул модели замечания без найденной цитаты и требования без исправленной формулировки "
+               f"(итераций исправления: {self.res.repair_rounds}); что не исправилось — отмечено ниже. "
+               f"Итого: {ok} из {len(self.res.gate)} PASS.", "",
+               "| № | Проверка | Результат | Детали |", "| :--- | :--- | :--- | :--- |")
+        for g in self.res.gate:
+            self.w(f"| {g.code} | {g.title} | {GATE_ICON.get(g.status, g.status)} | {_cell(g.detail)} |")
         self.w("")
 
     # ------------------------------------------------------------ appendices
@@ -504,7 +621,11 @@ def to_json(doc: Document, res: ReviewResult, meta: RunMeta) -> str:
         "requirement_results": {k: asdict(v) for k, v in res.req_results.items()},
         "findings": findings,
         "set_assessment": [asdict(v) for v in res.set_verdicts],
+        "nfr_coverage": [asdict(c) for c in res.nfr_coverage],
+        "assessment_score": asdict(score_document(res)),
         "verdict": asdict(res.synthesis),
+        "quality_gate": {"checks": [asdict(g) for g in res.gate], "repair_rounds": res.repair_rounds},
+        "baseline_comparison": asdict(meta.baseline) if meta.baseline else None,
         "heuristic_signals": [asdict(s) for s in res.signals],
         "uncovered_lines": res.uncovered,
         "warnings": res.warnings,

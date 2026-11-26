@@ -49,7 +49,11 @@ _DIGIT_SPACE = re.compile(r"(?<=\d) (?=\d{3}(?!\d))")
 _WS = re.compile(r"\s+")
 
 
+_INVISIBLE = re.compile(r"[​-‏⁠-⁤﻿­]")
+
+
 def normalize(s: str) -> str:
+    s = _INVISIBLE.sub("", s)
     s = s.replace(" ", " ").replace(" ", " ").replace(" ", " ")
     s = s.replace("ё", "е").replace("Ё", "Е").replace("…", "...")
     s = _QUOTES.sub("", s)

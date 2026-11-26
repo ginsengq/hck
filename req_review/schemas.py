@@ -6,13 +6,15 @@ responseJsonSchema, OpenAI json_schema). Это убирает ошибки ра
 """
 from __future__ import annotations
 
-from .criteria import INDIVIDUAL_CODES, SET_CODES
+from .criteria import INDIVIDUAL_CODES, NFR_KEYS, SET_CODES
 
 _STR = {"type": "string"}
 _LINES = {"type": "array", "items": {"type": "integer"}, "description": "[первая, последняя] строка"}
 _SEVERITY = {"type": "string", "enum": ["critical", "major", "minor"]}
 _EVIDENCE = {"type": "array", "items": {"type": "object", "properties": {"quote": _STR, "lines": _LINES},
                                         "required": ["quote", "lines"]}}
+_QUESTION = {"type": ["string", "null"],
+             "description": "вопрос автору требований, ответ на который устранит дефект"}
 _KINDS = ["business", "functional", "nonfunctional", "ui", "process", "architecture", "data",
           "integration", "api", "acceptance", "constraint"]
 
@@ -39,7 +41,8 @@ CHECK = {
                 "type": "object",
                 "properties": {"criterion": {"type": "string", "enum": INDIVIDUAL_CODES}, "severity": _SEVERITY,
                                "title": _STR, "description": _STR, "evidence": _EVIDENCE,
-                               "related": {"type": "array", "items": _STR}, "recommendation": _STR},
+                               "related": {"type": "array", "items": _STR}, "recommendation": _STR,
+                               "question": _QUESTION},
                 "required": ["criterion", "severity", "title", "description", "evidence", "recommendation"]}},
             "rewrite": {"type": ["string", "null"]}},
         "required": ["id", "assessment", "issues"]}}},
@@ -57,9 +60,16 @@ SET_CHECK = {
         "issues": {"type": "array", "items": {
             "type": "object",
             "properties": {"criterion": {"type": "string", "enum": SET_CODES}, "severity": _SEVERITY, "title": _STR,
-                           "description": _STR, "evidence": _EVIDENCE, "recommendation": _STR},
-            "required": ["criterion", "severity", "title", "description", "evidence", "recommendation"]}}},
-    "required": ["assessment", "issues"],
+                           "description": _STR, "evidence": _EVIDENCE, "recommendation": _STR,
+                           "question": _QUESTION},
+            "required": ["criterion", "severity", "title", "description", "evidence", "recommendation"]}},
+        "nfr_coverage": {"type": "array", "items": {
+            "type": "object",
+            "properties": {"category": {"type": "string", "enum": NFR_KEYS},
+                           "status": {"type": "string", "enum": ["covered", "partial", "missing", "na"]},
+                           "evidence": _EVIDENCE, "comment": _STR},
+            "required": ["category", "status", "comment"]}}},
+    "required": ["assessment", "issues", "nfr_coverage"],
 }
 
 VERIFY = {
@@ -80,4 +90,16 @@ SYNTHESIZE = {
                        "properties": {"action": _STR, "finding_ids": {"type": "array", "items": _STR}},
                        "required": ["action", "finding_ids"]}}},
     "required": ["summary", "dev_rationale", "test_rationale", "top_fixes"],
+}
+
+REPAIR = {
+    "type": "object",
+    "properties": {
+        "findings": {"type": "array", "items": {
+            "type": "object",
+            "properties": {"id": _STR, "drop": {"type": "boolean"}, "evidence": _EVIDENCE, "reason": _STR},
+            "required": ["id", "drop", "reason"]}},
+        "rewrites": {"type": "array", "items": {
+            "type": "object", "properties": {"id": _STR, "rewrite": _STR}, "required": ["id", "rewrite"]}}},
+    "required": ["findings", "rewrites"],
 }

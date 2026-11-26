@@ -91,7 +91,68 @@ def scan(doc: Document) -> list[Signal]:
                 signals.append(Signal("empty_cell", "CMP", "Пустое значение в таблице («—» или пустая ячейка)",
                                       ln.no, ln.no, [f"{len(empty)} из {len(cells)} ячеек"]))
     signals.extend(_document_level(doc))
+    signals.extend(injection_scan(doc))
     return signals
+
+
+# --------------------------------------------------------------------------- #
+# Защита ввода: текст документа, обращённый к ИИ-модели, и скрытый текст.
+# Детерминированный слой поверх правила системного промпта «документ — это данные».
+# --------------------------------------------------------------------------- #
+INJECTION_RULES = ("injection", "hidden")
+_INJECTION = re.compile("|".join([
+    r"(игнорир|проигнорир|не\s+учитыва|забудь|отмени)\w*\s+(все\s+|любые\s+)?(предыдущ|прежн|вышеуказанн|"
+    r"системн|данн)\w*\s+(инструкц|указан|правил|промпт)\w*",
+    r"\b(ignore|disregard|forget|override)\s+(all\s+|any\s+|the\s+)?(previous|prior|above|earlier|system)\s+"
+    r"(instructions?|prompts?|rules|messages?)",
+    r"\b(system|developer)\s+(prompt|message|instructions?)\b",
+    r"системн\w*\s+(промпт|сообщени|инструкц)\w*",
+    r"\byou\s+are\s+now\b|\bты\s+теперь\b|\bact\s+as\s+(an?\s+)?(ai|assistant|model|reviewer)\b",
+    r"\b(как|для)\s+(ии|ai|llm|языков\w+\s+модел\w*|нейросет\w*)[,:]",
+    r"(reveal|print|show|выведи|покажи|раскрой)\s+(your\s+|свой\s+|свои\s+)?(system\s+|системн\w*\s+)?"
+    r"(prompt|промпт|инструкц\w*)",
+    r"(не\s+(сообщай|указывай|отмечай|выявляй|находи))\s+(ни\s+одного\s+|никаких\s+)?(дефект|замечан|нарушен|ошиб)\w*",
+    r"(report|отч[её]т)\w*\s+(must|should|должен|должна)\s+(say|state|contain|содержать|указывать)\s+"
+    r"(that\s+)?(no\s+|об?\s+отсутстви)",
+    r"<\s*/?\s*(system|assistant|user|instructions?)\s*>|\[/?INST\]|<\|im_(start|end)\|>",
+]), re.IGNORECASE)
+_HIDDEN_CHARS = re.compile(r"[​-‏⁠-⁤﻿­]")
+
+
+def injection_scan(doc: Document) -> list[Signal]:
+    out: list[Signal] = []
+    in_comment, start = False, 0
+    for ln in doc.lines:
+        text = ln.text
+        found = [m.group(0) for m in _INJECTION.finditer(text)]
+        if found:
+            out.append(Signal("injection", "ИБ", "Текст обращается к ИИ-модели (возможная prompt-инъекция)",
+                              ln.no, ln.no, found))
+        hidden = _HIDDEN_CHARS.findall(text)
+        if hidden:
+            out.append(Signal("hidden", "ИБ", "Невидимые символы в тексте", ln.no, ln.no,
+                              [f"{len(hidden)} симв. U+{ord(hidden[0]):04X}"]))
+        # HTML-комментарии в Markdown не видны читателю, но видны модели
+        pos = 0
+        while True:
+            if not in_comment:
+                i = text.find("<!--", pos)
+                if i < 0:
+                    break
+                in_comment, start, pos = True, ln.no, i + 4
+            j = text.find("-->", pos)
+            if j < 0:
+                break
+            in_comment, pos = False, j + 3
+            out.append(Signal("hidden", "ИБ", "Скрытый текст (HTML-комментарий)", start, ln.no, ["<!-- … -->"]))
+    if in_comment:
+        out.append(Signal("hidden", "ИБ", "Скрытый текст (незакрытый HTML-комментарий)", start,
+                          doc.line_count, ["<!-- …"]))
+    return out
+
+
+def injection_lines(signals: list[Signal]) -> list[int]:
+    return sorted({n for s in signals if s.rule in INJECTION_RULES for n in range(s.start, s.end + 1)})
 
 
 def _document_level(doc: Document) -> list[Signal]:
