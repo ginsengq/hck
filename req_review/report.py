@@ -30,6 +30,7 @@ class RunMeta:
     routing: str = ""
     concurrency: int = 1
     effort: dict | None = None
+    fast_models: list[str] | None = None
 
 
 # --------------------------------------------------------------------------- #
@@ -169,8 +170,15 @@ class _Renderer:
                f"| SHA-256 файла | `{doc.sha256}` |",
                f"| Дата и время прогона | {m.started.strftime('%Y-%m-%d %H:%M:%S')} {tz} |",
                f"| Модель | {_cell(m.model)}; {_cell(m.routing)} |",
-               f"| Ответы получены от | {_cell(used)} |",
-               f"| Версия агента | {_cell(m.agent_version)} |",
+               f"| Ответы получены от | {_cell(used)} |")
+        fast = set(m.fast_models or [])
+        analytic = [r for r in st.records if r.stage in ("check", "set", "verify") and r.ok]
+        degraded = [r for r in analytic if r.model in fast]
+        if degraded:
+            self.w(f"| ⚠️ Качество | {len(degraded)} из {len(analytic)} аналитических запросов (проверка требований, "
+                   f"набора, самопроверка) обслужены облегчёнными моделями из-за перегрузки или исчерпания квоты "
+                   f"основных — оценка серьёзности может быть менее точной; рекомендуется повторный прогон |")
+        self.w(f"| Версия агента | {_cell(m.agent_version)} |",
                "| Критерии | ISO/IEC/IEEE 29148:2018 п. 5.2.5, 5.2.6 (язык — п. 5.2.7); IEEE Std 830-1998 п. 4.3 "
                "(расшифровка — [приложение Г](#приложение-г-критерии-проверки)) |",
                f"| Этапы | {stages} |",
@@ -269,12 +277,12 @@ class _Renderer:
         if f.recommendation:
             self.w(f"- **Как исправить:** {f.recommendation}")
         if f.status == "confirmed":
-            note = "подтверждено"
-            if f.original_severity:
-                note += f", серьёзность изменена с «{SEVERITY_RU[f.original_severity]}»"
-            self.w(f"- **Самопроверка:** {note}" + (f" — {f.verify_note}" if f.verify_note else ""))
+            self.w("- **Самопроверка:** подтверждено" + (f" — {f.verify_note}" if f.verify_note else ""))
         elif f.status == "unverified" and self.meta.verify:
             self.w("- **Самопроверка:** вердикт не получен")
+        if f.original_severity and f.original_severity != f.severity:
+            self.w(f"- **Серьёзность:** исходно «{SEVERITY_RU[f.original_severity]}», скорректирована "
+                   f"({', '.join(f.severity_changed_by) or 'самопроверка'})")
         self.w("")
 
     # ------------------------------------------------------------------ set

@@ -61,10 +61,13 @@ def normalize(s: str) -> str:
 
 
 def clean_inline(s: str) -> str:
-    """Убирает Markdown-разметку для показа цитат в отчёте."""
+    """Убирает Markdown-разметку для показа цитат в отчёте (у строк таблиц — внешние «|»)."""
     s = re.sub(r"\*\*|__", "", s)
     s = re.sub(r"^\s*(?:[*\-+]\s+|#{1,6}\s+|>\s*)", "", s)
-    return _WS.sub(" ", s).strip()
+    s = _WS.sub(" ", s).strip()
+    if s.startswith("|") and s.endswith("|") and len(s) > 2:
+        s = s[1:-1].strip()
+    return s
 
 
 @dataclass

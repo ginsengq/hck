@@ -108,7 +108,7 @@ def main(argv: list[str] | None = None) -> int:
             command="python -m req_review " + " ".join(argv if argv is not None else sys.argv[1:]),
             input_display=_display(in_path), stats=llm.stats, batch_size=args.batch_size,
             verify=not args.no_verify, routing=llm.routing(), concurrency=settings.concurrency,
-            effort={**DEFAULT_EFFORT, **(effort or {})})
+            effort={**DEFAULT_EFFORT, **(effort or {})}, fast_models=list(settings.fast_models))
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(render_markdown(doc, result, meta), encoding="utf-8")
         print(f"\nОтчёт: {out_path}", file=sys.stderr)

@@ -12,3 +12,6 @@ __pycache__/
 
 # отладочные трассы запросов к LLM
 reports/trace/
+
+# дисковый кэш ответов LLM (--cache)
+.cache/

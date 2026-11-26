@@ -21,8 +21,8 @@ from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from dataclasses import dataclass, field
 
 from . import heuristics, prompts, schemas
-from .criteria import (BY_CODE, INDIVIDUAL_CODES, SET_CODES, TEST_BLOCKING, normalize_criterion,
-                       normalize_severity)
+from .criteria import (BY_CODE, INDIVIDUAL_CODES, SET_CODES, TEST_BLOCKING, apply_severity_policy,
+                       normalize_criterion, normalize_severity)
 from .heuristics import Signal
 from .llm import LLMClient, LLMError, LLMTruncated
 from .loader import Document, Location, clean_inline, normalize
@@ -81,6 +81,7 @@ class Finding:
     original_severity: str | None = None
     verify_note: str = ""
     duplicate_of: str | None = None
+    severity_changed_by: list[str] = field(default_factory=list)  # самопроверка, политика
 
     @property
     def counted(self) -> bool:
@@ -281,6 +282,12 @@ class Reviewer:
         finally:
             pool.shutdown(wait=False, cancel_futures=True)
 
+        for f in findings:
+            sev = apply_severity_policy(f.criterion, f.severity)
+            if sev != f.severity:
+                f.original_severity = f.original_severity or f.severity
+                f.severity = sev
+                f.severity_changed_by.append("политика серьёзности")
         for v in set_verdicts:
             if any(f.counted and f.scope == "set" and f.criterion == v.criterion
                    and f.severity in ("critical", "major") for f in set_findings):
@@ -668,6 +675,7 @@ class Reviewer:
                     sev = normalize_severity(v.get("severity"))
                     if sev != f.severity:
                         f.original_severity, f.severity = f.severity, sev
+                        f.severity_changed_by.append("самопроверка")
                 did = _did(v.get("duplicate_of"))
                 if did in fmap and did != f.id and index[did] < index[f.id]:
                     f.duplicate_of = did

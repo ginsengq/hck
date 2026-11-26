@@ -104,6 +104,22 @@ SEVERITY_RULES = """\
 # критерии, критичные дефекты по которым блокируют проектирование тестов
 TEST_BLOCKING = {"VER", "UNA", "CMP", "CNS", "COR", "S-CNS", "S-VAL", "S-CMP"}
 
+# Политика серьёзности, не зависящая от модели (модели разного размера калибруют серьёзность
+# по-разному): подтверждённое противоречие не бывает косметикой, а отсутствие идентификатора
+# у отдельного утверждения само по себе не блокирует работу.
+SEVERITY_FLOOR = {"CNS": "major", "S-CNS": "major"}
+SEVERITY_CAP = {"TRC": "minor", "S-RNK": "minor", "S-MOD": "minor"}
+_RANK = {"critical": 0, "major": 1, "minor": 2}
+
+
+def apply_severity_policy(criterion: str, severity: str) -> str:
+    floor, cap = SEVERITY_FLOOR.get(criterion), SEVERITY_CAP.get(criterion)
+    if floor and _RANK[severity] > _RANK[floor]:
+        return floor
+    if cap and _RANK[severity] < _RANK[cap]:
+        return cap
+    return severity
+
 
 def normalize_criterion(value: str, allowed: list[str]) -> str | None:
     if not value:

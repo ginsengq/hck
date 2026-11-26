@@ -191,6 +191,15 @@ class DedupeTests(unittest.TestCase):
         self.assertEqual([x.duplicate_of for x in fs], [None, "D-001", None, None])
 
 
+class SeverityPolicyTests(unittest.TestCase):
+    def test_floor_and_cap(self):
+        from req_review.criteria import apply_severity_policy as p
+        self.assertEqual(p("CNS", "minor"), "major")      # противоречие не бывает косметикой
+        self.assertEqual(p("CNS", "critical"), "critical")
+        self.assertEqual(p("TRC", "critical"), "minor")   # нет идентификатора — не блокер
+        self.assertEqual(p("VER", "minor"), "minor")      # остальные критерии не трогаем
+
+
 class PipelineTests(unittest.TestCase):
     def run_review(self, **kw):
         with tempfile.TemporaryDirectory() as t:
