@@ -724,10 +724,13 @@ class Reviewer:
             if v.status != "issue" or v.criterion in backed or len(v.comment) < 15:
                 continue
             sev, rec = SET_BACKFILL.get(v.criterion, ("minor", "Устранить нарушение, описанное выше."))
-            first = re.split(r"(?<=[.!?])\s", v.comment, maxsplit=1)[0]
+            first = re.split(r"(?<=[.!?])\s", v.comment, maxsplit=1)[0].rstrip(" .!?;:")
+            title = _str(f"{BY_CODE[v.criterion].name}: {first}")
+            if len(title) > 160:  # режем по границе слова, а не посреди него
+                title = title[:159].rsplit(" ", 1)[0].rstrip(" ,;:") + "…"
             findings.append(Finding(
                 id="", scope="set", requirements=[], criterion=v.criterion, severity=sev,
-                title=_str(f"{BY_CODE[v.criterion].name}: {first}", 160), description=v.comment, evidence=[],
+                title=title, description=v.comment, evidence=[],
                 recommendation=rec, repaired="замечание построено из оценки критерия набора"))
         nfr_finding = self._nfr_gap_finding(nfr_list, findings)
         if nfr_finding:

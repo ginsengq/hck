@@ -65,6 +65,18 @@ def _trunc(s: str, n: int) -> str:
     return s if len(s) <= n else s[: n - 1].rstrip() + "…"
 
 
+def _title_line(title: str, description: str) -> str:
+    """«**Заголовок.** Описание» без двойной точки и без повтора заголовка в описании."""
+    t = (title or "").strip().rstrip(" .")
+    d = (description or "").strip()
+    if not t.endswith("…"):
+        core = t.split(": ", 1)[-1].strip()
+        if core and d.startswith(core):
+            d = d[len(core):].lstrip(" .!?;:")
+    end = "" if t.endswith(("…", "!", "?")) else "."
+    return f"**{t}{end}** {d}".rstrip()
+
+
 def _q(s: str, n: int = 300) -> str:
     return f"«{_trunc(s, n)}»"
 
@@ -327,7 +339,7 @@ class _Renderer:
         dup = f" · дубликат {_d(f.duplicate_of)}" if f.duplicate_of else ""
         self.w(f'<a id="{f.id.lower()}"></a>',
                f"**{f.id}** · {_sev(f)} · **{_crit(f.criterion)}** ({BY_CODE[f.criterion].source}){dup}  ",
-               f"**{f.title}.** {f.description}", "")
+               _title_line(f.title, f.description), "")
         ev = f.evidence
         if len(ev) == 1:
             self.w(f"- **Где:** {_evidence(self.doc, ev[0])}")
