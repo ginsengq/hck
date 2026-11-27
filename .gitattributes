@@ -3,3 +3,4 @@
 docs/** -text
 *.pdf binary
 *.docx binary
+REVISION export-subst

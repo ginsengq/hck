@@ -5,6 +5,7 @@ import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import urlparse
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
@@ -14,7 +15,7 @@ PROVIDERS = {
                "title": "Google Gemini API",
                # бесплатные модели часто перегружены (503) — держим резерв и быстрые модели для простых этапов
                # gemma-4-31b-it — открытая модель с отдельной (обычно большей) квотой бесплатного тарифа
-               "default_fallback": ["gemini-3.6-flash", "gemini-3.5-flash", "gemma-4-31b-it"],
+               "default_fallback": ["gemini-3.6-flash", "gemini-3-flash-preview", "gemma-4-31b-it"],
                "default_fast": ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]},
     "openai": {"key": "OPENAI_API_KEY", "model": "OPENAI_MODEL", "default_model": "gpt-4o-mini",
                "base": "OPENAI_BASE_URL", "default_base": "https://api.openai.com/v1",
@@ -49,6 +50,7 @@ class Settings:
     fast_models: list[str] = field(default_factory=list)      # для механических этапов (нарезка, итог)
     hedge_after: float = 0.0     # через сколько секунд дублировать зависший запрос на резервную модель
     concurrency: int = 4
+    max_calls: int = 0  # предел обращений к модели за прогон (0 — без предела)
 
     @property
     def title(self) -> str:
@@ -125,6 +127,12 @@ def load_settings(provider: str | None = None, model: str | None = None,
         raise ConfigError(f"Для провайдера {provider} не задан {p['key']} (в .env или переменных окружения).")
     model = model or _env(p["model"]) or p["default_model"]
     base = (_env(p["base"]) or p["default_base"]).rstrip("/")
+    url = urlparse(base)
+    if url.scheme not in ("http", "https") or not url.hostname:
+        raise ConfigError(f"Некорректный адрес API: {base!r}")
+    if api_key and url.scheme == "http" and url.hostname not in ("localhost", "127.0.0.1", "::1"):
+        raise ConfigError(f"Адрес API {base} без HTTPS: ключ ушёл бы по сети открытым текстом. "
+                          f"Укажите https:// или локальный адрес.")
 
     raw_t = os.environ.get("LLM_TEMPERATURE", "").strip().lower()
     if raw_t in ("default", "none", "auto"):
@@ -142,12 +150,19 @@ def load_settings(provider: str | None = None, model: str | None = None,
             return list(default)
         return [m.strip() for m in raw.split(",") if m.strip()]
 
+    def _num(name: str, default: float, lo: float, hi: float) -> float:
+        v = _float(name, default)
+        if not lo <= v <= hi:
+            raise ConfigError(f"{name} должно быть в диапазоне {lo:g}…{hi:g}, получено: {v:g}")
+        return v
+
     return Settings(
         provider=provider, model=model, api_key=api_key, base_url=base, temperature=temperature,
-        max_retries=int(_float("LLM_MAX_RETRIES", 4)), min_interval=_float("LLM_MIN_INTERVAL", 0.0),
-        timeout=_float("LLM_TIMEOUT", 180.0), max_output_tokens=int(_float("LLM_MAX_OUTPUT_TOKENS", 32768)),
-        num_ctx=int(_float("OLLAMA_NUM_CTX", 32768)), env_file=used_env,
+        max_retries=int(_num("LLM_MAX_RETRIES", 4, 0, 20)), min_interval=_num("LLM_MIN_INTERVAL", 0.0, 0, 120),
+        timeout=_num("LLM_TIMEOUT", 180.0, 5, 3600),
+        max_output_tokens=int(_num("LLM_MAX_OUTPUT_TOKENS", 32768, 1024, 1_000_000)),
+        num_ctx=int(_num("OLLAMA_NUM_CTX", 32768, 2048, 2_000_000)), env_file=used_env,
         fallback_models=_models("LLM_FALLBACK_MODELS", p.get("default_fallback", [])),
         fast_models=_models("LLM_FAST_MODELS", p.get("default_fast", [])),
-        hedge_after=_float("LLM_HEDGE_AFTER", 90.0), concurrency=int(_float("LLM_CONCURRENCY", 4)),
+        hedge_after=_num("LLM_HEDGE_AFTER", 90.0, 0, 3600), concurrency=int(_num("LLM_CONCURRENCY", 4, 1, 32)),
     )

@@ -1,0 +1,4083 @@
+{
+  "passport": {
+    "document_title": "Уведомление о расходах по карте",
+    "file": "docs/requirements.md",
+    "format": "Markdown",
+    "sha256": "e7dae55e5453a250d93e335f5ff9c7f775f4457ccddd333f4a67e47b20d74381",
+    "lines": 198,
+    "pages": null,
+    "started": "2026-11-27T21:49:57.560030+05:00",
+    "finished": "2026-11-27T21:49:57.651273+05:00",
+    "duration_s": 0.1,
+    "model": "Google Gemini API · основная `gemini-3.8-flash` (temperature: по умолчанию модели)",
+    "routing": "резерв: `gemini-3.6-flash`, `gemini-3-flash-preview`, `gemma-4-31b-it`; быстрые для нарезки и итога (и последний резерв): `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`",
+    "agent_version": "req-review-agent 1.0.0 · коммит `474859f` · есть незакоммиченные изменения кода агента",
+    "command": "python -m req_review docs/requirements.md reports/report.md --replay examples/replay/requirements",
+    "llm": {
+      "calls": 14,
+      "http_requests": 0,
+      "retries": 0,
+      "hedges": 0,
+      "fallbacks": 0,
+      "input_tokens": 109525,
+      "cached_tokens": 23341,
+      "output_tokens": 28932,
+      "thinking_tokens": 42625,
+      "disk_cache_hits": 0,
+      "replayed": 14,
+      "seconds": 0.0,
+      "by_model": {
+        "gemini-3.6-flash": 13,
+        "gemini-3.5-flash-lite": 1
+      }
+    },
+    "batch_size": 7,
+    "concurrency": 4,
+    "effort": {
+      "extract": "low",
+      "set": null,
+      "check": null,
+      "verify": "low",
+      "repair": "low",
+      "synthesis": "low",
+      "clarify": null
+    },
+    "self_verification": true,
+    "segmentation": "rules",
+    "segmentation_note": "по разметке документа: 55 фрагментов; служебных разделов пропущено: 3"
+  },
+  "profile": {
+    "stages": [
+      {
+        "stage": "heuristics",
+        "start": 0.0,
+        "end": 0.010629415512084961
+      },
+      {
+        "stage": "set",
+        "start": 0.010629415512084961,
+        "end": 0.01918935775756836
+      },
+      {
+        "stage": "extract",
+        "start": 0.011626005172729492,
+        "end": 0.01562666893005371
+      },
+      {
+        "stage": "check",
+        "start": 0.01562666893005371,
+        "end": 0.03738689422607422
+      },
+      {
+        "stage": "verify",
+        "start": 0.040384769439697266,
+        "end": 0.04334878921508789
+      },
+      {
+        "stage": "repair",
+        "start": 0.04334878921508789,
+        "end": 0.04538607597351074
+      },
+      {
+        "stage": "synthesis",
+        "start": 0.04538607597351074,
+        "end": 0.04792499542236328
+      },
+      {
+        "stage": "clarify",
+        "start": 0.046384334564208984,
+        "end": 0.07823014259338379
+      }
+    ],
+    "calls": [
+      {
+        "tag": "set",
+        "stage": "set",
+        "started": 0.01,
+        "seconds": 0.0,
+        "model": "gemini-3.6-flash",
+        "input_tokens": 6667,
+        "cached_tokens": 0,
+        "output_tokens": 3385,
+        "thinking_tokens": 1876,
+        "attempts": 0,
+        "hedged": 0,
+        "disk_cache": false,
+        "replayed": true,
+        "ok": true
+      },
+      {
+        "tag": "check_R-01",
+        "stage": "check",
+        "started": 0.02,
+        "seconds": 0.0,
+        "model": "gemini-3.6-flash",
+        "input_tokens": 8059,
+        "cached_tokens": 0,
+        "output_tokens": 3239,
+        "thinking_tokens": 1698,
+        "attempts": 0,
+        "hedged": 0,
+        "disk_cache": false,
+        "replayed": true,
+        "ok": true
+      },
+      {
+        "tag": "check_R-08",
+        "stage": "check",
+        "started": 0.02,
+        "seconds": 0.0,
+        "model": "gemini-3.6-flash",
+        "input_tokens": 8050,
+        "cached_tokens": 0,
+        "output_tokens": 3155,
+        "thinking_tokens": 6799,
+        "attempts": 0,
+        "hedged": 0,
+        "disk_cache": false,
+        "replayed": true,
+        "ok": true
+      },
+      {
+        "tag": "check_R-15",
+        "stage": "check",
+        "started": 0.02,
+        "seconds": 0.0,
+        "model": "gemini-3.6-flash",
+        "input_tokens": 7946,
+        "cached_tokens": 6160,
+        "output_tokens": 2052,
+        "thinking_tokens": 3065,
+        "attempts": 0,
+        "hedged": 0,
+        "disk_cache": false,
+        "replayed": true,
+        "ok": true
+      },
+      {
+        "tag": "check_R-22",
+        "stage": "check",
+        "started": 0.02,
+        "seconds": 0.0,
+        "model": "gemini-3.6-flash",
+        "input_tokens": 7996,
+        "cached_tokens": 0,
+        "output_tokens": 2013,
+        "thinking_tokens": 3515,
+        "attempts": 0,
+        "hedged": 0,
+        "disk_cache": false,
+        "replayed": true,
+        "ok": true
+      },
+      {
+        "tag": "check_R-29",
+        "stage": "check",
+        "started": 0.02,
+        "seconds": 0.0,
+        "model": "gemini-3.6-flash",
+        "input_tokens": 7940,
+        "cached_tokens": 5511,
+        "output_tokens": 1088,
+        "thinking_tokens": 6074,
+        "attempts": 0,
+        "hedged": 0,
+        "disk_cache": false,
+        "replayed": true,
+        "ok": true
+      },
+      {
+        "tag": "check_R-36",
+        "stage": "check",
+        "started": 0.02,
+        "seconds": 0.0,
+        "model": "gemini-3.6-flash",
+        "input_tokens": 7986,
+        "cached_tokens": 0,
+        "output_tokens": 2137,
+        "thinking_tokens": 6002,
+        "attempts": 0,
+        "hedged": 0,
+        "disk_cache": false,
+        "replayed": true,
+        "ok": true
+      },
+      {
+        "tag": "check_R-43",
+        "stage": "check",
+        "started": 0.03,
+        "seconds": 0.0,
+        "model": "gemini-3.6-flash",
+        "input_tokens": 7979,
+        "cached_tokens": 6163,
+        "output_tokens": 2823,
+        "thinking_tokens": 6111,
+        "attempts": 0,
+        "hedged": 0,
+        "disk_cache": false,
+        "replayed": true,
+        "ok": true
+      },
+      {
+        "tag": "check_R-50",
+        "stage": "check",
+        "started": 0.03,
+        "seconds": 0.0,
+        "model": "gemini-3.6-flash",
+        "input_tokens": 7896,
+        "cached_tokens": 5507,
+        "output_tokens": 929,
+        "thinking_tokens": 4063,
+        "attempts": 0,
+        "hedged": 0,
+        "disk_cache": false,
+        "replayed": true,
+        "ok": true
+      },
+      {
+        "tag": "verify_D-002",
+        "stage": "verify",
+        "started": 0.04,
+        "seconds": 0.0,
+        "model": "gemini-3.6-flash",
+        "input_tokens": 13109,
+        "cached_tokens": 0,
+        "output_tokens": 2290,
+        "thinking_tokens": 0,
+        "attempts": 0,
+        "hedged": 0,
+        "disk_cache": false,
+        "replayed": true,
+        "ok": true
+      },
+      {
+        "tag": "verify_D-001",
+        "stage": "verify",
+        "started": 0.04,
+        "seconds": 0.0,
+        "model": "gemini-3.6-flash",
+        "input_tokens": 8746,
+        "cached_tokens": 0,
+        "output_tokens": 1161,
+        "thinking_tokens": 0,
+        "attempts": 0,
+        "hedged": 0,
+        "disk_cache": false,
+        "replayed": true,
+        "ok": true
+      },
+      {
+        "tag": "repair_1",
+        "stage": "repair",
+        "started": 0.04,
+        "seconds": 0.0,
+        "model": "gemini-3.6-flash",
+        "input_tokens": 4856,
+        "cached_tokens": 0,
+        "output_tokens": 966,
+        "thinking_tokens": 0,
+        "attempts": 0,
+        "hedged": 0,
+        "disk_cache": false,
+        "replayed": true,
+        "ok": true
+      },
+      {
+        "tag": "synthesis",
+        "stage": "synthesis",
+        "started": 0.05,
+        "seconds": 0.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 2388,
+        "cached_tokens": 0,
+        "output_tokens": 895,
+        "thinking_tokens": 0,
+        "attempts": 0,
+        "hedged": 0,
+        "disk_cache": false,
+        "replayed": true,
+        "ok": true
+      },
+      {
+        "tag": "clarify",
+        "stage": "clarify",
+        "started": 0.05,
+        "seconds": 0.0,
+        "model": "gemini-3.6-flash",
+        "input_tokens": 9907,
+        "cached_tokens": 0,
+        "output_tokens": 2799,
+        "thinking_tokens": 3422,
+        "attempts": 0,
+        "hedged": 0,
+        "disk_cache": false,
+        "replayed": true,
+        "ok": true
+      }
+    ]
+  },
+  "requirements": [
+    {
+      "id": "R-01",
+      "doc_id": null,
+      "section": "Уведомление о расходах по карте › Часть A. Новый функционал › Цели",
+      "start": 23,
+      "end": 23,
+      "quote": "Дать клиенту возможность узнать о достижении личного бюджета в момент покупки.",
+      "summary": "Цель информирования клиента о пороге расходов",
+      "kind": "business",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 23 (Часть A. Новый функционал › Цели)"
+    },
+    {
+      "id": "R-02",
+      "doc_id": null,
+      "section": "Уведомление о расходах по карте › Часть A. Новый функционал › Архитектура решения",
+      "start": 26,
+      "end": 26,
+      "quote": "Мобильное приложение → сервис настроек. Карточный процессинг → учёт расходов → сервис push.",
+      "summary": "Верхнеуровневая архитектура взаимодействия компонентов",
+      "kind": "architecture",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 26 (Часть A. Новый функционал › Архитектура решения)"
+    },
+    {
+      "id": "R-03",
+      "doc_id": null,
+      "section": "Уведомление о расходах по карте › Часть A. Новый функционал › Дизайн процесса UI",
+      "start": 29,
+      "end": 29,
+      "quote": "Карты → Расходы → Уведомления. На экране видны переключатель, поле «Порог, ₸», сумма за месяц и кнопка «Сохранить». При ошибке ввода сообщение появляется под полем.",
+      "summary": "Элементы UI и валидация поля порога",
+      "kind": "ui",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 29 (Часть A. Новый функционал › Дизайн процесса UI)"
+    },
+    {
+      "id": "R-04",
+      "doc_id": null,
+      "section": "Уведомление о расходах по карте › Часть A. Новый функционал › Требования к изменениям › BPMN схема процесса",
+      "start": 34,
+      "end": 34,
+      "quote": "Проведение покупки → пересчёт расходов → проверка порога → при достижении отправка push → завершение.",
+      "summary": "Верхнеуровневый процесс обработки покупки",
+      "kind": "process",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 34 (Требования к изменениям › BPMN схема процесса)"
+    },
+    {
+      "id": "R-05",
+      "doc_id": "Ф-1",
+      "section": "Уведомление о расходах по карте › Часть A. Новый функционал › Требования к изменениям › Функциональные требования",
+      "start": 37,
+      "end": 37,
+      "quote": "Ф-1. Держатель активной карты KZT задаёт целый порог от 1 000 до 1 000 000 ₸ включительно. По умолчанию уведомление выключено.",
+      "summary": "Установка порога расходов и дефолтное состояние",
+      "kind": "functional",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 37 (Требования к изменениям › Функциональные требования)"
+    },
+    {
+      "id": "R-06",
+      "doc_id": "Ф-2",
+      "section": "Уведомление о расходах по карте › Часть A. Новый функционал › Требования к изменениям › Функциональные требования",
+      "start": 38,
+      "end": 38,
+      "quote": "Ф-2. Месяц определяется по дате совершения покупки в Алматы. В расходы входят проведённые покупки. Возврат уменьшает расходы месяца исходной покупки. Переводы и снятие наличных исключаются.",
+      "summary": "Правила расчёта месячных расходов по карте",
+      "kind": "functional",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 38 (Требования к изменениям › Функциональные требования)"
+    },
+    {
+      "id": "R-07",
+      "doc_id": "Ф-3",
+      "section": "Уведомление о расходах по карте › Часть A. Новый функционал › Требования к изменениям › Функциональные требования",
+      "start": 39,
+      "end": 39,
+      "quote": "Ф-3. Когда расходы переходят от суммы ниже порога к сумме, равной порогу или выше, клиент получает push. На карту приходится максимум один такой push за календарный месяц.",
+      "summary": "Условия триггера и отправки push-уведомления",
+      "kind": "functional",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 39 (Требования к изменениям › Функциональные требования)"
+    },
+    {
+      "id": "R-08",
+      "doc_id": "Ф-4",
+      "section": "Уведомление о расходах по карте › Часть A. Новый функционал › Требования к изменениям › Функциональные требования",
+      "start": 40,
+      "end": 40,
+      "quote": "Ф-4. При изменении порога накопленная сумма сохраняется. Если она ниже нового порога, следующее достижение вызывает push независимо от истории предыдущей настройки.",
+      "summary": "Сохранение накопленных расходов при изменении порога",
+      "kind": "functional",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 40 (Требования к изменениям › Функциональные требования)"
+    },
+    {
+      "id": "R-09",
+      "doc_id": null,
+      "section": "Уведомление о расходах по карте › Часть A. Новый функционал › Sequence Diagram",
+      "start": 43,
+      "end": 43,
+      "quote": "Процессинг → сервис расходов: проведена покупка. Сервис расходов → настройки: получить порог карты. Сервис расходов → push: передать последние четыре цифры карты и сумму при достижении порога.",
+      "summary": "Схема взаимодействия компонентов при проведении покупки",
+      "kind": "architecture",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 43 (Часть A. Новый функционал › Sequence Diagram)"
+    },
+    {
+      "id": "R-10",
+      "doc_id": null,
+      "section": "Уведомление о расходах по карте › Часть A. Новый функционал › Нефункциональные требования",
+      "start": 46,
+      "end": 46,
+      "quote": "Сервис передаёт push на отправку в течение минуты после получения события.",
+      "summary": "Время передачи push-уведомления на отправку",
+      "kind": "nonfunctional",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 46 (Часть A. Новый функционал › Нефункциональные требования)"
+    },
+    {
+      "id": "R-11",
+      "doc_id": null,
+      "section": "Уведомление о расходах по карте › Часть A. Новый функционал › Требования к данным",
+      "start": 49,
+      "end": 49,
+      "quote": "Хранить идентификатор карты, месяц, идентификатор операции, сумму покупки в тиынах, признак отправки и порог в тенге.",
+      "summary": "Перечень сохраняемых данных по операциям и настройкам",
+      "kind": "data",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 49 (Часть A. Новый функционал › Требования к данным)"
+    },
+    {
+      "id": "R-12",
+      "doc_id": null,
+      "section": "Уведомление о расходах по карте › Часть A. Новый функционал › Требования к интеграции",
+      "start": 52,
+      "end": 52,
+      "quote": "Приложение читает и сохраняет настройки через дочерний документ «Уведомление о расходах по карте — REST API». Повторная доставка одного события процессинга сохраняет исходный итог.",
+      "summary": "Способ интеграции с мобильным приложением и идемпотентность",
+      "kind": "integration",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 52 (Часть A. Новый функционал › Требования к интеграции)"
+    },
+    {
+      "id": "R-13",
+      "doc_id": null,
+      "section": "Уведомление о расходах по карте › Часть A. Новый функционал › Требования к тестированию › Тестирование требований",
+      "start": 57,
+      "end": 57,
+      "quote": "заполняются тестировщиками",
+      "summary": "Заглушка в разделе требований к тестированию",
+      "kind": "acceptance",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 57 (Требования к тестированию › Тестирование требований)"
+    },
+    {
+      "id": "R-14",
+      "doc_id": null,
+      "section": "Уведомление о расходах по карте › Часть A. Новый функционал › Критерии приемки",
+      "start": 63,
+      "end": 63,
+      "quote": "Расходы 48 500 ₸, порог 50 000 ₸ | Провести покупку на 1 500 ₸ | Итог 50 000 ₸ и один push",
+      "summary": "Критерий приемки при покупке до достижения порога",
+      "kind": "acceptance",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 63 (Часть A. Новый функционал › Критерии приемки)"
+    },
+    {
+      "id": "R-15",
+      "doc_id": null,
+      "section": "Уведомление о расходах по карте › Часть A. Новый функционал › Критерии приемки",
+      "start": 64,
+      "end": 64,
+      "quote": "Покупка 31 января в 23:58 на 4 000 ₸ | Провести 1 февраля в 00:03 по Алматы | Февральский счётчик вырос на 4 000 ₸",
+      "summary": "Критерий приёмки обработки покупки на стыке месяцев",
+      "kind": "acceptance",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 64 (Часть A. Новый функционал › Критерии приемки)"
+    },
+    {
+      "id": "R-16",
+      "doc_id": null,
+      "section": "Уведомление о расходах по карте › Часть A. Новый функционал › Критерии приемки",
+      "start": 65,
+      "end": 65,
+      "quote": "Расходы 19 900 ₸, порог 20 000 ₸ | Перевести 500 ₸ | Счётчик показывает 19 900 ₸",
+      "summary": "Критерий приёмки исключения переводов из расходов",
+      "kind": "acceptance",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 65 (Часть A. Новый функционал › Критерии приемки)"
+    },
+    {
+      "id": "R-17",
+      "doc_id": null,
+      "section": "Уведомление о расходах по карте › Часть B. REST API › Общие параметры",
+      "start": 103,
+      "end": 103,
+      "quote": "Description | Сохранение порога. Функциональные требования: чтение порога",
+      "summary": "Описание назначения REST API метода",
+      "kind": "api",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 103 (Часть B. REST API › Общие параметры)"
+    },
+    {
+      "id": "R-18",
+      "doc_id": null,
+      "section": "Уведомление о расходах по карте › Часть B. REST API › Общие параметры",
+      "start": 104,
+      "end": 104,
+      "quote": "REST type | GET",
+      "summary": "Указание HTTP-метода REST API",
+      "kind": "api",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 104 (Часть B. REST API › Общие параметры)"
+    },
+    {
+      "id": "R-19",
+      "doc_id": null,
+      "section": "Уведомление о расходах по карте › Часть B. REST API › Общие параметры",
+      "start": 105,
+      "end": 105,
+      "quote": "Authorization | Bearer, сессия владельца карты",
+      "summary": "Спецификация типа авторизации API метода",
+      "kind": "api",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 105 (Часть B. REST API › Общие параметры)"
+    },
+    {
+      "id": "R-20",
+      "doc_id": null,
+      "section": "Уведомление о расходах по карте › Часть B. REST API › Общие параметры",
+      "start": 106,
+      "end": 106,
+      "quote": "Controller | AlertsController",
+      "summary": "Наименование контроллера REST API",
+      "kind": "api",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 106 (Часть B. REST API › Общие параметры)"
+    },
+    {
+      "id": "R-21",
+      "doc_id": null,
+      "section": "Уведомление о расходах по карте › Часть B. REST API › Общие параметры",
+      "start": 107,
+      "end": 107,
+      "quote": "URL type | Dev / Prod",
+      "summary": "Типы окружений URL для API",
+      "kind": "api",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 107 (Часть B. REST API › Общие параметры)"
+    },
+    {
+      "id": "R-22",
+      "doc_id": null,
+      "section": "Уведомление о расходах по карте › Часть B. REST API › Общие параметры",
+      "start": 108,
+      "end": 108,
+      "quote": "Request URL | Dev: /alerts/saveLimit . Prod: —",
+      "summary": "Указание URL эндпоинта для Dev и Prod сред",
+      "kind": "api",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 108 (Часть B. REST API › Общие параметры)"
+    },
+    {
+      "id": "R-23",
+      "doc_id": null,
+      "section": "Уведомление о расходах по карте › Часть B. REST API › Общие параметры",
+      "start": 109,
+      "end": 109,
+      "quote": "CURL | curl -G \"$BASE/alerts/saveLimit\" -H \"Authorization: Bearer $TOKEN\" --data 'cardId=demo-42&amount=50000&enabled=1'",
+      "summary": "Пример cURL-запроса для сохранения порога",
+      "kind": "api",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 109 (Часть B. REST API › Общие параметры)"
+    },
+    {
+      "id": "R-24",
+      "doc_id": null,
+      "section": "Уведомление о расходах по карте › Часть B. REST API › Общие параметры",
+      "start": 110,
+      "end": 110,
+      "quote": "Swagger | —",
+      "summary": "Ссылка на спецификацию Swagger",
+      "kind": "api",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 110 (Часть B. REST API › Общие параметры)"
+    },
+    {
+      "id": "R-25",
+      "doc_id": "Логика работы метода, п. 1",
+      "section": "Уведомление о расходах по карте › Часть B. REST API › Логика работы метода",
+      "start": 117,
+      "end": 117,
+      "quote": "1. Проверить пользовательскую сессию.",
+      "summary": "Проверка пользовательской сессии",
+      "kind": "api",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 117 (Часть B. REST API › Логика работы метода)"
+    },
+    {
+      "id": "R-26",
+      "doc_id": "Логика работы метода, п. 2",
+      "section": "Уведомление о расходах по карте › Часть B. REST API › Логика работы метода",
+      "start": 118,
+      "end": 118,
+      "quote": "2. Проверить принадлежность карты клиенту.",
+      "summary": "Проверка принадлежности карты клиенту",
+      "kind": "api",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 118 (Часть B. REST API › Логика работы метода)"
+    },
+    {
+      "id": "R-27",
+      "doc_id": "Логика работы метода, п. 3",
+      "section": "Уведомление о расходах по карте › Часть B. REST API › Логика работы метода",
+      "start": 119,
+      "end": 119,
+      "quote": "3. Проверить сумму и переключатель.",
+      "summary": "Проверка суммы порога и значения переключателя",
+      "kind": "api",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 119 (Часть B. REST API › Логика работы метода)"
+    },
+    {
+      "id": "R-28",
+      "doc_id": "Логика работы метода, п. 4",
+      "section": "Уведомление о расходах по карте › Часть B. REST API › Логика работы метода",
+      "start": 120,
+      "end": 120,
+      "quote": "4. Заменить настройку и вернуть результат сохранения.",
+      "summary": "Замена настройки порога и возврат результата",
+      "kind": "api",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 120 (Часть B. REST API › Логика работы метода)"
+    },
+    {
+      "id": "R-29",
+      "doc_id": "Логика работы метода, п. 5",
+      "section": "Уведомление о расходах по карте › Часть B. REST API › Логика работы метода",
+      "start": 121,
+      "end": 121,
+      "quote": "5. При отклонении суммы вернуть прежнее состояние и результат ERROR.",
+      "summary": "Обработка ошибки отклонения суммы порога",
+      "kind": "api",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 121 (Часть B. REST API › Логика работы метода)"
+    },
+    {
+      "id": "R-30",
+      "doc_id": "Особые правила, п. 1",
+      "section": "Уведомление о расходах по карте › Часть B. REST API › Особые правила",
+      "start": 124,
+      "end": 124,
+      "quote": "1. Целое число тенге, обе границы включены.",
+      "summary": "Ограничения на числовое значение порога",
+      "kind": "constraint",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 124 (Часть B. REST API › Особые правила)"
+    },
+    {
+      "id": "R-31",
+      "doc_id": "Особые правила, п. 2",
+      "section": "Уведомление о расходах по карте › Часть B. REST API › Особые правила",
+      "start": 125,
+      "end": 125,
+      "quote": "2. Повторное сохранение заменяет действующую настройку.",
+      "summary": "Перезапись действующей настройки при повторном сохранении",
+      "kind": "constraint",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 125 (Часть B. REST API › Особые правила)"
+    },
+    {
+      "id": "R-32",
+      "doc_id": "Особые правила, п. 3",
+      "section": "Уведомление о расходах по карте › Часть B. REST API › Особые правила",
+      "start": 126,
+      "end": 126,
+      "quote": "3. Изменение порога сохраняет накопленные расходы.",
+      "summary": "Сохранение накопленных расходов при изменении порога",
+      "kind": "constraint",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 126 (Часть B. REST API › Особые правила)"
+    },
+    {
+      "id": "R-33",
+      "doc_id": null,
+      "section": "Уведомление о расходах по карте › Часть B. REST API › Схема",
+      "start": 128,
+      "end": 131,
+      "quote": "Схема Приложение → AlertsController → хранилище настроек → AlertsController → приложение.",
+      "summary": "Схема взаимодействия компонентов при вызове API",
+      "kind": "architecture",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строки 128–131 (Часть B. REST API › Схема)"
+    },
+    {
+      "id": "R-34",
+      "doc_id": null,
+      "section": "Уведомление о расходах по карте › Часть B. REST API › Параметры запроса › Path-параметры",
+      "start": 136,
+      "end": 136,
+      "quote": "Не используются.",
+      "summary": "Отсутствие Path-параметров в запросе",
+      "kind": "api",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 136 (Параметры запроса › Path-параметры)"
+    },
+    {
+      "id": "R-35",
+      "doc_id": "cardId",
+      "section": "Уведомление о расходах по карте › Часть B. REST API › Параметры запроса › Query-параметры",
+      "start": 142,
+      "end": 142,
+      "quote": "cardId | string | 1–64 | Да | Карта клиента | Идентификатор карты | card_id",
+      "summary": "Параметр cardId в запросе сохранения порога",
+      "kind": "api",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 142 (Параметры запроса › Query-параметры)"
+    },
+    {
+      "id": "R-36",
+      "doc_id": "amount",
+      "section": "Уведомление о расходах по карте › Часть B. REST API › Параметры запроса › Query-параметры",
+      "start": 143,
+      "end": 143,
+      "quote": "amount | integer | 32 bit | Да | 1 000–1 000 000 | Порог в тенге | limit_kzt",
+      "summary": "Параметр запроса amount для передачи порога расходов",
+      "kind": "api",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 143 (Параметры запроса › Query-параметры)"
+    },
+    {
+      "id": "R-37",
+      "doc_id": "enabled",
+      "section": "Уведомление о расходах по карте › Часть B. REST API › Параметры запроса › Query-параметры",
+      "start": 144,
+      "end": 144,
+      "quote": "enabled | integer | 1 знак | Да | 0 или 1 | Признак включения | enabled",
+      "summary": "Параметр запроса enabled для передачи признака включения",
+      "kind": "api",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 144 (Параметры запроса › Query-параметры)"
+    },
+    {
+      "id": "R-38",
+      "doc_id": null,
+      "section": "Уведомление о расходах по карте › Часть B. REST API › Параметры запроса › Request body",
+      "start": 147,
+      "end": 147,
+      "quote": "Content-Type: application/json .",
+      "summary": "Заголовок Content-Type в спецификации параметров запроса",
+      "kind": "api",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 147 (Параметры запроса › Request body)"
+    },
+    {
+      "id": "R-39",
+      "doc_id": null,
+      "section": "Уведомление о расходах по карте › Часть B. REST API › Параметры запроса › Request body",
+      "start": 148,
+      "end": 148,
+      "quote": "Тело не используется.",
+      "summary": "Указание об отсутствии тела в HTTP-запросе",
+      "kind": "api",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 148 (Параметры запроса › Request body)"
+    },
+    {
+      "id": "R-40",
+      "doc_id": null,
+      "section": "Уведомление о расходах по карте › Часть B. REST API › Ответ",
+      "start": 151,
+      "end": 151,
+      "quote": "Если результат 200 или 201 — успешный. Если результат 400, 401 и далее — неуспешный.",
+      "summary": "Правила определения успешности ответа по коду статуса",
+      "kind": "api",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 151 (Часть B. REST API › Ответ)"
+    },
+    {
+      "id": "R-41",
+      "doc_id": "result",
+      "section": "Уведомление о расходах по карте › Часть B. REST API › Ответ",
+      "start": 155,
+      "end": 155,
+      "quote": "result | string | OK / ERROR | Исход сохранения | —",
+      "summary": "Параметр ответа result для передачи исхода сохранения",
+      "kind": "api",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 155 (Часть B. REST API › Ответ)"
+    },
+    {
+      "id": "R-42",
+      "doc_id": "amount",
+      "section": "Уведомление о расходах по карте › Часть B. REST API › Ответ",
+      "start": 156,
+      "end": 156,
+      "quote": "amount | string | При успехе | Порог в тенге | limit_kzt",
+      "summary": "Параметр ответа amount для возврата значения порога",
+      "kind": "api",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 156 (Часть B. REST API › Ответ)"
+    },
+    {
+      "id": "R-43",
+      "doc_id": "enabled",
+      "section": "Уведомление о расходах по карте › Часть B. REST API › Ответ",
+      "start": 157,
+      "end": 157,
+      "quote": "enabled | string | «0» или «1» | Признак включения | enabled",
+      "summary": "Описание поля ответа enabled",
+      "kind": "api",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 157 (Часть B. REST API › Ответ)"
+    },
+    {
+      "id": "R-44",
+      "doc_id": "message",
+      "section": "Уведомление о расходах по карте › Часть B. REST API › Ответ",
+      "start": 158,
+      "end": 158,
+      "quote": "message | string | При ошибке | Описание ошибки | —",
+      "summary": "Описание поля ответа message",
+      "kind": "api",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 158 (Часть B. REST API › Ответ)"
+    },
+    {
+      "id": "R-45",
+      "doc_id": "200",
+      "section": "Уведомление о расходах по карте › Часть B. REST API › Статусы",
+      "start": 162,
+      "end": 162,
+      "quote": "200. Ответ в случае успешного выполнения метода.",
+      "summary": "Описание статуса ответа HTTP 200",
+      "kind": "api",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 162 (Часть B. REST API › Статусы)"
+    },
+    {
+      "id": "R-46",
+      "doc_id": "400",
+      "section": "Уведомление о расходах по карте › Часть B. REST API › Статусы",
+      "start": 163,
+      "end": 163,
+      "quote": "400. Ответ в случае, если параметры запроса заполнены неверно.",
+      "summary": "Описание статуса ответа HTTP 400",
+      "kind": "api",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 163 (Часть B. REST API › Статусы)"
+    },
+    {
+      "id": "R-47",
+      "doc_id": "200",
+      "section": "Уведомление о расходах по карте › Часть B. REST API › Статусы › 200. Successful — Created",
+      "start": 165,
+      "end": 172,
+      "quote": "200. Successful — Created {\"result\":\"OK\",\"amount\":\"50000\",\"enabled\":\"1\"} или {\"result\":\"ERROR\",\"message\":\"Проверьте сумму\"}",
+      "summary": "Примеры JSON-ответа для статуса HTTP 200",
+      "kind": "api",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строки 165–172 (Статусы › 200. Successful — Created)"
+    },
+    {
+      "id": "R-48",
+      "doc_id": "401",
+      "section": "Уведомление о расходах по карте › Часть B. REST API › Статусы › 200. Successful — Created",
+      "start": 174,
+      "end": 174,
+      "quote": "401. Ответ в случае, если запрос выполнен без необходимой авторизации.",
+      "summary": "Описание статуса ответа HTTP 401",
+      "kind": "api",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 174 (Статусы › 200. Successful — Created)"
+    },
+    {
+      "id": "R-49",
+      "doc_id": "403",
+      "section": "Уведомление о расходах по карте › Часть B. REST API › Статусы › 200. Successful — Created",
+      "start": 175,
+      "end": 175,
+      "quote": "403. Ответ в случае, если на указанный ресурс доступ запрещен.",
+      "summary": "Описание статуса ответа HTTP 403/404",
+      "kind": "api",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 175 (Статусы › 200. Successful — Created)"
+    },
+    {
+      "id": "R-50",
+      "doc_id": "500",
+      "section": "Уведомление о расходах по карте › Часть B. REST API › Статусы › 200. Successful — Created",
+      "start": 176,
+      "end": 176,
+      "quote": "500. Ответ в случае, если произошла внутренняя ошибка сервера.",
+      "summary": "Описание HTTP-статуса 500",
+      "kind": "api",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 176 (Статусы › 200. Successful — Created)"
+    },
+    {
+      "id": "R-51",
+      "doc_id": "400",
+      "section": "Уведомление о расходах по карте › Часть B. REST API › Статусы › 400. Unsuccessful — Bad request",
+      "start": 178,
+      "end": 181,
+      "quote": "400. Unsuccessful — Bad request {\"message\":\"Некорректный запрос\"}",
+      "summary": "Пример ответа для ошибки 400",
+      "kind": "api",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строки 178–181 (Статусы › 400. Unsuccessful — Bad request)"
+    },
+    {
+      "id": "R-52",
+      "doc_id": "401",
+      "section": "Уведомление о расходах по карте › Часть B. REST API › Статусы › 401. Unsuccessful — Unauthorized",
+      "start": 183,
+      "end": 186,
+      "quote": "401. Unsuccessful — Unauthorized {\"message\":\"Требуется вход\"}",
+      "summary": "Пример ответа для ошибки 401",
+      "kind": "api",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строки 183–186 (Статусы › 401. Unsuccessful — Unauthorized)"
+    },
+    {
+      "id": "R-53",
+      "doc_id": "403",
+      "section": "Уведомление о расходах по карте › Часть B. REST API › Статусы › 403. Unsuccessful — Forbidden",
+      "start": 189,
+      "end": 189,
+      "quote": "Для чужой карты возвращается 404, как и для отсутствующей карты.",
+      "summary": "Правило обработки доступа к чужой карте",
+      "kind": "api",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 189 (Статусы › 403. Unsuccessful — Forbidden)"
+    },
+    {
+      "id": "R-54",
+      "doc_id": "404",
+      "section": "Уведомление о расходах по карте › Часть B. REST API › Статусы › 403. Unsuccessful — Forbidden",
+      "start": 190,
+      "end": 193,
+      "quote": "404 {\"message\":\"Карта не найдена\"}",
+      "summary": "Пример ответа для ошибки 404",
+      "kind": "api",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строки 190–193 (Статусы › 403. Unsuccessful — Forbidden)"
+    },
+    {
+      "id": "R-55",
+      "doc_id": "500",
+      "section": "Уведомление о расходах по карте › Часть B. REST API › Статусы › 500. Unsuccessful — Internal server error",
+      "start": 195,
+      "end": 198,
+      "quote": "500. Unsuccessful — Internal server error {\"message\":\"Ошибка сервиса\"}",
+      "summary": "Пример ответа для ошибки 500",
+      "kind": "api",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строки 195–198 (Статусы › 500. Unsuccessful — Internal server error)"
+    }
+  ],
+  "requirement_results": {
+    "R-01": {
+      "req_id": "R-01",
+      "checked": true,
+      "na": [],
+      "rewrite": "Дать клиенту возможность получить push-уведомление при достижении порога расходов по карте в течение 1 минуты после проведения покупки.",
+      "findings": [
+        "D-001"
+      ]
+    },
+    "R-02": {
+      "req_id": "R-02",
+      "checked": true,
+      "na": [],
+      "rewrite": null,
+      "findings": []
+    },
+    "R-03": {
+      "req_id": "R-03",
+      "checked": true,
+      "na": [],
+      "rewrite": "Экран настроек доступен по пути Карты → Расходы → Уведомления и содержит переключатель, поле ввода «Порог, ₸», сумму за месяц и кнопку «Сохранить». При невалидном вводе порога под полем отображается текст ошибки.",
+      "findings": [
+        "D-002"
+      ]
+    },
+    "R-04": {
+      "req_id": "R-04",
+      "checked": true,
+      "na": [],
+      "rewrite": "Проведение покупки → пересчёт расходов → проверка активности уведомлений → при включённом уведомлении проверка порога → при достижении отправка push → завершение.",
+      "findings": [
+        "D-003"
+      ]
+    },
+    "R-05": {
+      "req_id": "R-05",
+      "checked": true,
+      "na": [],
+      "rewrite": null,
+      "findings": [
+        "D-004"
+      ]
+    },
+    "R-06": {
+      "req_id": "R-06",
+      "checked": true,
+      "na": [],
+      "rewrite": "Ф-2. Расчётный месяц определяется по дате совершения покупки по времени Алматы. В расходы входят проведённые покупки. Возврат уменьшает расходы месяца исходной покупки (без повторной отправки уведомлений за прошедшие месяцы). Переводы и снятие наличных из расчёта исключаются.",
+      "findings": [
+        "D-005",
+        "D-006"
+      ]
+    },
+    "R-07": {
+      "req_id": "R-07",
+      "checked": true,
+      "na": [],
+      "rewrite": "Ф-3. При переходе суммы расходов от значения ниже порога к значению, равному или превышающему порог, клиент получает push-уведомление. На действующую настройку порога приходится максимум один push за календарный месяц, за исключением случая изменения порога согласно Ф-4.",
+      "findings": [
+        "D-007"
+      ]
+    },
+    "R-08": {
+      "req_id": "R-08",
+      "checked": true,
+      "na": [],
+      "rewrite": "Ф-4. При изменении порога накопленная сумма сохраняется. Если она ниже нового порога, следующее достижение вызывает push независимо от истории предыдущей настройки. Если накопленная сумма уже равна новому порогу или выше его, push при изменении порога не отправляется, а следующее уведомление возможно только в следующем месяце.",
+      "findings": [
+        "D-008"
+      ]
+    },
+    "R-09": {
+      "req_id": "R-09",
+      "checked": true,
+      "na": [],
+      "rewrite": "Процессинг → сервис расходов: проведена покупка. Сервис расходов → настройки: получить порог карты и признак включения уведомления. При условии enabled=1 и достижении порога, Сервис расходов → push: передать последние четыре цифры карты и сумму.",
+      "findings": [
+        "D-009"
+      ]
+    },
+    "R-10": {
+      "req_id": "R-10",
+      "checked": true,
+      "na": [],
+      "rewrite": "Сервис расходов передаёт push-уведомление на отправку в течение 60 секунд после получения события о проведении покупки от процессинга.",
+      "findings": [
+        "D-010"
+      ]
+    },
+    "R-11": {
+      "req_id": "R-11",
+      "checked": true,
+      "na": [],
+      "rewrite": "Хранить идентификатор карты, месяц, идентификатор операции, сумму покупки в тиынах, признак отправки push, порог в тенге и признак включения уведомления.",
+      "findings": [
+        "D-011"
+      ]
+    },
+    "R-12": {
+      "req_id": "R-12",
+      "checked": true,
+      "na": [],
+      "rewrite": "Приложение читает и сохраняет настройки через методы REST API, описанные в дочерней спецификации. При повторной доставке одного и того же события процессинга сервис расходов обеспечивает идемпотентность обработки и сохраняет исходный итог.",
+      "findings": [
+        "D-012",
+        "D-013"
+      ]
+    },
+    "R-13": {
+      "req_id": "R-13",
+      "checked": true,
+      "na": [],
+      "rewrite": "#### Тестирование требований Проверка спецификации включает проведение сквозных интеграционных тестов REST API, модульное тестирование логики расчёта месячного порога расходов и UI-тестирование формы сохранения настроек.",
+      "findings": [
+        "D-014"
+      ]
+    },
+    "R-14": {
+      "req_id": "R-14",
+      "checked": true,
+      "na": [],
+      "rewrite": "Уведомление включено, расходы 48 500 ₸, порог 50 000 ₸ | Провести покупку на 1 500 ₸ | Итог 50 000 ₸ и один push",
+      "findings": [
+        "D-015"
+      ]
+    },
+    "R-29": {
+      "req_id": "R-29",
+      "checked": true,
+      "na": [],
+      "rewrite": "5. При отклонении суммы сохранить прежнее состояние настройки и вернуть ответ с кодом 400 Bad Request.",
+      "findings": [
+        "D-023"
+      ]
+    },
+    "R-30": {
+      "req_id": "R-30",
+      "checked": true,
+      "na": [],
+      "rewrite": null,
+      "findings": [
+        "D-024"
+      ]
+    },
+    "R-31": {
+      "req_id": "R-31",
+      "checked": true,
+      "na": [],
+      "rewrite": null,
+      "findings": []
+    },
+    "R-32": {
+      "req_id": "R-32",
+      "checked": true,
+      "na": [],
+      "rewrite": null,
+      "findings": []
+    },
+    "R-33": {
+      "req_id": "R-33",
+      "checked": true,
+      "na": [],
+      "rewrite": null,
+      "findings": []
+    },
+    "R-34": {
+      "req_id": "R-34",
+      "checked": true,
+      "na": [],
+      "rewrite": null,
+      "findings": []
+    },
+    "R-35": {
+      "req_id": "R-35",
+      "checked": true,
+      "na": [],
+      "rewrite": null,
+      "findings": []
+    },
+    "R-22": {
+      "req_id": "R-22",
+      "checked": true,
+      "na": [],
+      "rewrite": "| **Request URL** | Dev: `/alerts/saveLimit` . Prod: `/alerts/saveLimit` |",
+      "findings": [
+        "D-019"
+      ]
+    },
+    "R-23": {
+      "req_id": "R-23",
+      "checked": true,
+      "na": [],
+      "rewrite": "| **CURL** | `curl -X POST \"$BASE/alerts/saveLimit\" -H \"Authorization: Bearer $TOKEN\" -H \"Content-Type: application/json\" -d '{\"cardId\":\"demo-42\",\"amount\":50000,\"enabled\":1}'` |",
+      "findings": [
+        "D-020"
+      ]
+    },
+    "R-24": {
+      "req_id": "R-24",
+      "checked": true,
+      "na": [],
+      "rewrite": "| **Swagger** | https://api-docs.internal.bank/swagger/alerts-v1.yaml |",
+      "findings": [
+        "D-021"
+      ]
+    },
+    "R-25": {
+      "req_id": "R-25",
+      "checked": true,
+      "na": [],
+      "rewrite": null,
+      "findings": []
+    },
+    "R-26": {
+      "req_id": "R-26",
+      "checked": true,
+      "na": [],
+      "rewrite": null,
+      "findings": []
+    },
+    "R-27": {
+      "req_id": "R-27",
+      "checked": true,
+      "na": [],
+      "rewrite": "3. Проверить корректность суммы порога и значения переключателя.",
+      "findings": [
+        "D-022"
+      ]
+    },
+    "R-28": {
+      "req_id": "R-28",
+      "checked": true,
+      "na": [],
+      "rewrite": null,
+      "findings": []
+    },
+    "R-15": {
+      "req_id": "R-15",
+      "checked": true,
+      "na": [],
+      "rewrite": "| Покупка 31 января в 23:58 на 4 000 ₸ | Провести 1 февраля в 00:03 по Алматы | Январский счётчик вырос на 4 000 ₸ |",
+      "findings": [
+        "D-016"
+      ]
+    },
+    "R-16": {
+      "req_id": "R-16",
+      "checked": true,
+      "na": [],
+      "rewrite": null,
+      "findings": []
+    },
+    "R-17": {
+      "req_id": "R-17",
+      "checked": true,
+      "na": [],
+      "rewrite": "| **Description** | Сохранение порога уведомления по карте |",
+      "findings": [
+        "D-017"
+      ]
+    },
+    "R-18": {
+      "req_id": "R-18",
+      "checked": true,
+      "na": [],
+      "rewrite": "| **REST type** | POST |",
+      "findings": [
+        "D-018"
+      ]
+    },
+    "R-19": {
+      "req_id": "R-19",
+      "checked": true,
+      "na": [],
+      "rewrite": null,
+      "findings": []
+    },
+    "R-20": {
+      "req_id": "R-20",
+      "checked": true,
+      "na": [],
+      "rewrite": null,
+      "findings": []
+    },
+    "R-21": {
+      "req_id": "R-21",
+      "checked": true,
+      "na": [],
+      "rewrite": null,
+      "findings": []
+    },
+    "R-43": {
+      "req_id": "R-43",
+      "checked": true,
+      "na": [],
+      "rewrite": "| `enabled` | string | При успехе («0» или «1») | Признак включения | `enabled` |",
+      "findings": [
+        "D-028"
+      ]
+    },
+    "R-44": {
+      "req_id": "R-44",
+      "checked": true,
+      "na": [],
+      "rewrite": null,
+      "findings": []
+    },
+    "R-45": {
+      "req_id": "R-45",
+      "checked": true,
+      "na": [],
+      "rewrite": "**200.** Ответ в случае успешного сохранения настроек порога.",
+      "findings": [
+        "D-029"
+      ]
+    },
+    "R-46": {
+      "req_id": "R-46",
+      "checked": true,
+      "na": [],
+      "rewrite": "**400.** Ответ в случае, если обязательные параметры запроса отсутствуют или имеют неверный формат.",
+      "findings": [
+        "D-030"
+      ]
+    },
+    "R-47": {
+      "req_id": "R-47",
+      "checked": true,
+      "na": [],
+      "rewrite": "#### 200. Successful — OK ```json {\"result\":\"OK\",\"amount\":\"50000\",\"enabled\":\"1\"} ```",
+      "findings": [
+        "D-031"
+      ]
+    },
+    "R-48": {
+      "req_id": "R-48",
+      "checked": true,
+      "na": [],
+      "rewrite": null,
+      "findings": []
+    },
+    "R-49": {
+      "req_id": "R-49",
+      "checked": true,
+      "na": [],
+      "rewrite": "**404.** Ответ в случае, если указанная карта не найдена или не принадлежит клиенту.",
+      "findings": [
+        "D-032"
+      ]
+    },
+    "R-50": {
+      "req_id": "R-50",
+      "checked": true,
+      "na": [],
+      "rewrite": null,
+      "findings": []
+    },
+    "R-51": {
+      "req_id": "R-51",
+      "checked": true,
+      "na": [],
+      "rewrite": null,
+      "findings": []
+    },
+    "R-52": {
+      "req_id": "R-52",
+      "checked": true,
+      "na": [],
+      "rewrite": null,
+      "findings": []
+    },
+    "R-53": {
+      "req_id": "R-53",
+      "checked": true,
+      "na": [],
+      "rewrite": "Для чужой карты возвращается HTTP-статус 403 Forbidden с ошибкой доступа.",
+      "findings": [
+        "D-033"
+      ]
+    },
+    "R-54": {
+      "req_id": "R-54",
+      "checked": true,
+      "na": [],
+      "rewrite": "#### 404. Unsuccessful — Not found ```json {\"message\":\"Карта не найдена\"} ```",
+      "findings": [
+        "D-034"
+      ]
+    },
+    "R-55": {
+      "req_id": "R-55",
+      "checked": true,
+      "na": [],
+      "rewrite": null,
+      "findings": []
+    },
+    "R-36": {
+      "req_id": "R-36",
+      "checked": true,
+      "na": [],
+      "rewrite": null,
+      "findings": []
+    },
+    "R-37": {
+      "req_id": "R-37",
+      "checked": true,
+      "na": [],
+      "rewrite": null,
+      "findings": []
+    },
+    "R-38": {
+      "req_id": "R-38",
+      "checked": true,
+      "na": [],
+      "rewrite": "* **Content-Type:** Не используется (тело запроса отсутствует).",
+      "findings": [
+        "D-025"
+      ]
+    },
+    "R-39": {
+      "req_id": "R-39",
+      "checked": true,
+      "na": [],
+      "rewrite": null,
+      "findings": []
+    },
+    "R-40": {
+      "req_id": "R-40",
+      "checked": true,
+      "na": [],
+      "rewrite": "Успешным считается ответ со статусом 200 OK и значением \"result\": \"OK\" в теле JSON. Ответы со статусами 400, 401, 403, 404, 500 или со значением \"result\": \"ERROR\" являются неуспешными.",
+      "findings": [
+        "D-026"
+      ]
+    },
+    "R-41": {
+      "req_id": "R-41",
+      "checked": true,
+      "na": [],
+      "rewrite": null,
+      "findings": []
+    },
+    "R-42": {
+      "req_id": "R-42",
+      "checked": true,
+      "na": [],
+      "rewrite": "amount | integer | При успехе | Порог в тенге | limit_kzt",
+      "findings": [
+        "D-027"
+      ]
+    }
+  },
+  "findings": [
+    {
+      "id": "D-001",
+      "scope": "requirement",
+      "requirements": [
+        "R-01",
+        "R-10"
+      ],
+      "criterion": "VER",
+      "severity": "minor",
+      "title": "Неизмеримое формулирование времени информирования",
+      "description": "Формулировка «в момент покупки» является субъективной и неизмеримой при тестировании. В нефункциональных требованиях зафиксирована передача push на отправку в течение минуты после получения события.",
+      "evidence": [
+        {
+          "quote": "Дать клиенту возможность узнать о достижении личного бюджета в момент покупки.",
+          "start": 23,
+          "end": 23,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Заменить формулировку «в момент покупки» на ссылочную формулировку со ссылкой на целевой SLA доставки push-уведомления (в течение 1 минуты после обработки авторизационного события процессинга).",
+      "status": "confirmed",
+      "original_severity": "major",
+      "verify_note": "Формулировка «в момент покупки» в целях не согласована с временным допуском в 1 минуту из нефункциональных требований.",
+      "duplicate_of": null,
+      "severity_changed_by": [
+        "самопроверка"
+      ],
+      "question": "Согласовано ли информирование клиента в течение 1 минуты после получения события процессингом как критерий достижения цели?",
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строка 23 (Часть A. Новый функционал › Цели)"
+      ]
+    },
+    {
+      "id": "D-002",
+      "scope": "requirement",
+      "requirements": [
+        "R-03",
+        "R-05"
+      ],
+      "criterion": "CMP",
+      "severity": "major",
+      "title": "Неопределены условия возникновения и текст ошибки ввода",
+      "description": "Указано, что «при ошибке ввода сообщение появляется под полем», но не описаны конкретные валидационные правила (какой ввод считается ошибочным) и тексты ошибок на клиенте.",
+      "evidence": [
+        {
+          "quote": "При ошибке ввода сообщение появляется под полем.",
+          "start": 29,
+          "end": 29,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Указать конкретные условия валидации поля порога (дробное число, вне диапазона 1000–1000000 ₸, нечисловой ввод) и соответствующие тексты ошибок.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "В документе не описаны условия невалидности ввода и конкретные сообщения об ошибках под полем.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": "Какие тексты сообщений об ошибках ввода должны отображаться под полем при невалидных значениях?",
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строка 29 (Часть A. Новый функционал › Дизайн процесса UI)"
+      ]
+    },
+    {
+      "id": "D-003",
+      "scope": "requirement",
+      "requirements": [
+        "R-04",
+        "R-05"
+      ],
+      "criterion": "CMP",
+      "severity": "major",
+      "title": "Отсутствует ветвление процесса при выключенном уведомлении",
+      "description": "BPMN-схема описывает линейный процесс без проверки состояния тумблера «Уведомление выключено/включено», что делает шаг проверки порога неоднозначным.",
+      "evidence": [
+        {
+          "quote": "Проведение покупки → пересчёт расходов → проверка порога → при достижении отправка push → завершение.",
+          "start": 34,
+          "end": 34,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Добавить в схему условие проверки флага активности уведомлений перед проверкой порога.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "BPMN-схема указывает линейный процесс без проверки активности переключателя уведомлений.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": "Прекращается ли процесс информирования сразу после пересчёта расходов, если признак уведомления выключен?",
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строка 34 (Требования к изменениям › BPMN схема процесса)"
+      ]
+    },
+    {
+      "id": "D-004",
+      "scope": "requirement",
+      "requirements": [
+        "R-05"
+      ],
+      "criterion": "CMP",
+      "severity": "minor",
+      "title": "Не указан шаг изменения значения порога",
+      "description": "Указано «целый порог от 1 000 до 1 000 000 ₸», но не зафиксировано, разрешены ли произвольные целые числа (например, 1 001 ₸) или значение кратно определённому шагу (например, 100 или 1 000 ₸).",
+      "evidence": [
+        {
+          "quote": "Ф-1. Держатель активной карты KZT задаёт целый порог от 1 000 до 1 000 000 ₸ включительно. По умолчанию уведомление выключено.",
+          "start": 37,
+          "end": 37,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Уточнить, допускается ли ввод любого целого числа тенге в диапазоне 1 000–1 000 000 ₸ включительно.",
+      "status": "rejected",
+      "original_severity": null,
+      "verify_note": "Фраза «целый порог от 1 000 до 1 000 000 ₸» однозначно определяет шаг в 1 тенге для целых чисел.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": null,
+      "repaired": "",
+      "counted": false,
+      "unique": false,
+      "locations": [
+        "строка 37 (Требования к изменениям › Функциональные требования)"
+      ]
+    },
+    {
+      "id": "D-005",
+      "scope": "requirement",
+      "requirements": [
+        "R-06",
+        "R-15"
+      ],
+      "criterion": "CNS",
+      "severity": "critical",
+      "title": "Противоречие между правилом определения месяца и критерием приёмки",
+      "description": "Требование Ф-2 гласит, что месяц определяется по дате совершения покупки в Алматы. Однако в таблице «Критерии приемки» покупка от 31 января, проведённая 1 февраля, относит сумму к февральскому счётчику, то есть учёт выполняется по дате проведения, а не совершения.",
+      "evidence": [
+        {
+          "quote": "Ф-2. Месяц определяется по дате совершения покупки в Алматы.",
+          "start": 38,
+          "end": 38,
+          "match": "exact"
+        },
+        {
+          "quote": "Покупка 31 января в 23:58 на 4 000 ₸ | Провести 1 февраля в 00:03 по Алматы | Февральский счётчик вырос на 4 000 ₸",
+          "start": 64,
+          "end": 64,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Устранить противоречие: либо измерить месяц по дате проведения операции, либо поправить пример в критериях приёмки.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "Существует прямое противоречие между правилом Ф-2 (дата совершения) и примером в критериях приёмки (дата проведения).",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": "По какой дате следует определять расчетный месяц расходов: по дате совершения покупки клиентом или по дате клиринга/проведения операции в процессинге?",
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строка 38 (Требования к изменениям › Функциональные требования)",
+        "строка 64 (Часть A. Новый функционал › Критерии приемки)"
+      ]
+    },
+    {
+      "id": "D-006",
+      "scope": "requirement",
+      "requirements": [
+        "R-06",
+        "R-07"
+      ],
+      "criterion": "CMP",
+      "severity": "major",
+      "title": "Не описано влияние возврата прошлых месяцев на отправку push",
+      "description": "Указано, что возврат уменьшает расходы месяца исходной покупки. Не описано, сбрасывается ли флаг отправки push за прошлый месяц, если после возврата сумма расходов того месяца стала ниже порога.",
+      "evidence": [
+        {
+          "quote": "Возврат уменьшает расходы месяца исходной покупки.",
+          "start": 38,
+          "end": 38,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Дополнить правило возвратов указанием, влияет ли уменьшение расходов за прошлые периоды на признак уже отправленного push-уведомления.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "В требованиях не описано поведение флага отправки push при уменьшении суммы расходов за прошлый месяц из-за возврата.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": "Возможна ли повторная отправка push в прошлом или текущем месяце, если возврат уменьшил расходы ниже порога?",
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строка 38 (Требования к изменениям › Функциональные требования)"
+      ]
+    },
+    {
+      "id": "D-007",
+      "scope": "requirement",
+      "requirements": [
+        "R-07",
+        "R-08"
+      ],
+      "criterion": "CNS",
+      "severity": "critical",
+      "title": "Коллизия правила «максимум один push» с правилом изменения порога Ф-4",
+      "description": "Ограничение «максимум один push за календарный месяц» в Ф-3 вступает в коллизию с Ф-4, где написано, что снижение порога ниже накопленной суммы вызывает следующий push «независимо от истории предыдущей настройки». Неясно, является ли изменение порога исключением из лимита 1 push в месяц.",
+      "evidence": [
+        {
+          "quote": "На карту приходится максимум один такой push за календарный месяц.",
+          "start": 39,
+          "end": 39,
+          "match": "exact"
+        },
+        {
+          "quote": "Если она ниже нового порога, следующее достижение вызывает push независимо от истории предыдущей настройки.",
+          "start": 40,
+          "end": 40,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Уточнить в Ф-3, что ограничение «1 push в месяц» действует в рамках одной настройки порога или сбрасывается при установке нового порога.",
+      "status": "confirmed",
+      "original_severity": "major",
+      "verify_note": "Имеется явная коллизия между ограничением «максимум 1 push в месяц» (Ф-3) и правилом отправки при смене порога (Ф-4).",
+      "duplicate_of": null,
+      "severity_changed_by": [
+        "самопроверка"
+      ],
+      "question": "Сбрасывается ли лимит 'максимум 1 push за календарный месяц' при изменении пользователем значения порога в течение этого же месяца?",
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строка 39 (Требования к изменениям › Функциональные требования)",
+        "строка 40 (Требования к изменениям › Функциональные требования)"
+      ]
+    },
+    {
+      "id": "D-008",
+      "scope": "requirement",
+      "requirements": [
+        "R-08"
+      ],
+      "criterion": "CMP",
+      "severity": "major",
+      "title": "Неописанное поведение при снижении порога ниже текущих расходов",
+      "description": "Требование определяет поведение только для случая, когда текущая сумма ниже нового порога, но не указывает, что должно происходить, если на момент изменения порога накопленные расходы за месяц уже равны новому порогу или превышают его.",
+      "evidence": [
+        {
+          "quote": "Если она ниже нового порога, следующее достижение вызывает push независимо от истории предыдущей настройки.",
+          "start": 40,
+          "end": 40,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Уточнить в требовании поведение системы для сценария, когда накопленная сумма уже превышает создаваемый порог.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "Не определено поведение системы, если при смене порога текущие расходы уже превышают новое значение.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": "Отправляется ли push-уведомление при сохранении нового порога, если текущие накопленные расходы за месяц уже превышают этот новый порог?",
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строка 40 (Требования к изменениям › Функциональные требования)"
+      ]
+    },
+    {
+      "id": "D-009",
+      "scope": "requirement",
+      "requirements": [
+        "R-09",
+        "R-05"
+      ],
+      "criterion": "CMP",
+      "severity": "major",
+      "title": "Отсутствие проверки флага включения уведомлений в Sequence Diagram",
+      "description": "В сценарии взаимодействия компонентов отсутствует шаг проверки флага включения уведомлений (enabled), из-за чего сервису push передаются данные даже при отключенных клиентом уведомлениях.",
+      "evidence": [
+        {
+          "quote": "Сервис расходов → настройки: получить порог карты. Сервис расходов → push: передать последние четыре цифры карты и сумму при достижении порога.",
+          "start": 43,
+          "end": 43,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Добавить в цепочку вызовов запрос признака включения уведомления (enabled) и условие отправки push только при enabled=1.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "В Sequence Diagram отсутствует шаг проверки признака включения уведомления przed вызовом push.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": "Проверяет ли сервис расходов флаг включения уведомления (enabled) перед вызовом сервиса push?",
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строка 43 (Часть A. Новый функционал › Sequence Diagram)"
+      ]
+    },
+    {
+      "id": "D-010",
+      "scope": "requirement",
+      "requirements": [
+        "R-10"
+      ],
+      "criterion": "UNA",
+      "severity": "minor",
+      "title": "Неконкретизирован наименование сервиса в требованиях",
+      "description": "Использование абстрактного слова «Сервис» не позволяет однозначно определить, какой из компонентов системы (сервис расходов или сервис push) должен выполнить действие в течение минуты.",
+      "evidence": [
+        {
+          "quote": "Сервис передаёт push на отправку в течение минуты после получения события.",
+          "start": 46,
+          "end": 46,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Заменить слово «Сервис» на точное название компонента архитектуры (например, «Сервис расходов»).",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "Использование обобщенного слова «Сервис» вместо конкретного названия архитектурного компонента создаёт неоднозначность.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": "Какой именно сервис (сервис расходов или сервис push) должен передавать сообщение в течение 1 минуты?",
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строка 46 (Часть A. Новый функционал › Нефункциональные требования)"
+      ]
+    },
+    {
+      "id": "D-011",
+      "scope": "requirement",
+      "requirements": [
+        "R-11",
+        "R-05",
+        "R-37"
+      ],
+      "criterion": "CMP",
+      "severity": "major",
+      "title": "Отсутствие признака включения уведомления в требованиях к хранению данных",
+      "description": "В списке атрибутов для хранения отсутствует статус тумблера уведомления (enabled), задаваемый пользователем согласно Ф-1 и передаваемый через REST API.",
+      "evidence": [
+        {
+          "quote": "Хранить идентификатор карты, месяц, идентификатор операции, сумму покупки в тиынах, признак отправки и порог в тенге.",
+          "start": 49,
+          "end": 49,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Дополнить перечень сохраняемых данных признаком включения/выключения уведомлений (enabled).",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "В разделе «Требования к данным» не зафиксирован атрибут признака включения уведомлений (enabled).",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": "В какой таблице/сущности должен сохраняться признак включения уведомления (enabled)?",
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строка 49 (Часть A. Новый функционал › Требования к данным)"
+      ]
+    },
+    {
+      "id": "D-012",
+      "scope": "requirement",
+      "requirements": [
+        "R-12",
+        "R-17",
+        "R-22"
+      ],
+      "criterion": "CNS",
+      "severity": "major",
+      "title": "Противоречие со спецификацией REST API по чтению настроек",
+      "description": "Интеграционное требование указывает, что приложение «читает и сохраняет настройки» через REST API, но в дочернем документе Part B присутствует только метод сохранения /alerts/saveLimit, а метод чтения отсутствуют.",
+      "evidence": [
+        {
+          "quote": "Приложение читает и сохраняет настройки через дочерний документ «Уведомление о расходах по карте — REST API».",
+          "start": 52,
+          "end": 52,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Добавить спецификацию метода чтения настроек в Part B или изменить формулировку интеграционного требования.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "Раздел интеграции заявляет чтение настроек через REST API, но эндпоинт чтения в Части B отсутствует.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": "Каким REST API методом мобильное приложение должно выполнять чтение текущих настроек пользователя?",
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строка 52 (Часть A. Новый функционал › Требования к интеграции)"
+      ]
+    },
+    {
+      "id": "D-013",
+      "scope": "requirement",
+      "requirements": [
+        "R-12"
+      ],
+      "criterion": "SNG",
+      "severity": "minor",
+      "title": "Объединение разнородных требований интеграции в одном пункте",
+      "description": "В одном пункте смешаны два независимых правила: взаимодействие мобильного приложения с REST API и идемпотентность обработки событий процессинга.",
+      "evidence": [
+        {
+          "quote": "Приложение читает и сохраняет настройки через дочерний документ «Уведомление о расходах по карте — REST API». Повторная доставка одного события процессинга сохраняет исходный итог.",
+          "start": 52,
+          "end": 52,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Разделить данное требование на два отдельных пункта.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "Требование объединяет две разные концепции: вызов API и идемпотентность событий процессинга.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": null,
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строка 52 (Часть A. Новый функционал › Требования к интеграции)"
+      ]
+    },
+    {
+      "id": "D-014",
+      "scope": "requirement",
+      "requirements": [
+        "R-13"
+      ],
+      "criterion": "CMP",
+      "severity": "minor",
+      "title": "Раздел требований к тестированию содержит заглушку",
+      "description": "Текст «заполняются тестировщиками» является плейсхолдером шаблона, из-за чего спецификация не содержит требований к тестированию и критериев проверки.",
+      "evidence": [
+        {
+          "quote": "заполняются тестировщиками",
+          "start": 57,
+          "end": 57,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Удалить заглушку и наполнить раздел конкретными требованиями к тестированию функционала.",
+      "status": "confirmed",
+      "original_severity": "critical",
+      "verify_note": "Раздел содержит незаполненную заглушку шаблона «заполняются тестировщиками».",
+      "duplicate_of": null,
+      "severity_changed_by": [
+        "самопроверка"
+      ],
+      "question": "Какие конкретно требования к тестированию необходимо внести в данный раздел?",
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строка 57 (Требования к тестированию › Тестирование требований)"
+      ]
+    },
+    {
+      "id": "D-015",
+      "scope": "requirement",
+      "requirements": [
+        "R-14",
+        "R-05"
+      ],
+      "criterion": "CMP",
+      "severity": "major",
+      "title": "Отсутствие флага включения уведомления в исходных условиях критерия приемки",
+      "description": "В исходных условиях кейса не указано состояние тумблера уведомлений (enabled=1). В сочетании с правилом R-05 (по умолчанию отключено) отсутствие этого предусловия делает ожидания отправки push неполноценными.",
+      "evidence": [
+        {
+          "quote": "Расходы 48 500 ₸, порог 50 000 ₸ | Провести покупку на 1 500 ₸ | Итог 50 000 ₸ и один push",
+          "start": 63,
+          "end": 63,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Указать в исходных условиях состояние тумблера: «Уведомления включены, расходы 48 500 ₸, порог 50 000 ₸».",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "Критерий приёмки не указывает состояние тумблера, хотя по умолчанию (Ф-1) уведомление выключено.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": "Должен ли в исходных условиях данного критерия приёмки явно указываться признак включенных уведомлений (enabled=1)?",
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строка 63 (Часть A. Новый функционал › Критерии приемки)"
+      ]
+    },
+    {
+      "id": "D-016",
+      "scope": "requirement",
+      "requirements": [
+        "R-15",
+        "R-06"
+      ],
+      "criterion": "CNS",
+      "severity": "critical",
+      "title": "Противоречие в определении месяца покупки",
+      "description": "Критерий приёмки указывает, что покупка от 31 января, проведённая 1 февраля, увеличивает февральский счётчик. Это прямо противоречит правилу Ф-2 (строка 38), где указано: «Месяц определяется по дате совершения покупки в Алматы». Покупка совершена 31 января, следовательно, по правилу Ф-2 она должна относиться к январю.",
+      "evidence": [
+        {
+          "quote": "Покупка 31 января в 23:58 на 4 000 ₸ | Провести 1 февраля в 00:03 по Алматы | Февральский счётчик вырос на 4 000 ₸",
+          "start": 64,
+          "end": 64,
+          "match": "exact"
+        },
+        {
+          "quote": "Ф-2. Месяц определяется по дате совершения покупки в Алматы. В расходы входят проведённые покупки. Возврат уменьшает расходы месяца исходной покупки. Переводы и снятие наличных исключаются.",
+          "start": 38,
+          "end": 38,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Согласовать правило Ф-2 и критерий приёмки: если месяц определяется по дате совершения, то покупка от 31 января должна учитывать расходы за январь.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "Замечание полностью дублирует дефект D-005 о противоречии между датой совершения и датой проведения покупки.",
+      "duplicate_of": "D-005",
+      "severity_changed_by": [],
+      "question": "К какому месяцу относится покупка, совершённая 31 января и проведённая 1 февраля: к январю (по дате совершения) или к февралю (по дате проведения)?",
+      "repaired": "",
+      "counted": true,
+      "unique": false,
+      "locations": [
+        "строка 64 (Часть A. Новый функционал › Критерии приемки)",
+        "строка 38 (Требования к изменениям › Функциональные требования)"
+      ]
+    },
+    {
+      "id": "D-017",
+      "scope": "requirement",
+      "requirements": [
+        "R-17",
+        "R-12"
+      ],
+      "criterion": "CNS",
+      "severity": "major",
+      "title": "Противоречие в описании назначения метода",
+      "description": "Поле Description содержит одновременно утверждения «Сохранение порога» и «Функциональные требования: чтение порога». Это вносит неопределённость в то, какое действие выполняет данный метод REST API.",
+      "evidence": [
+        {
+          "quote": "Description | Сохранение порога. Функциональные требования: чтение порога",
+          "start": 103,
+          "end": 103,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Уточнить назначение специфицируемого метода API, разделив чтение и сохранение порога на разные методы при необходимости.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "Замечание дублирует отсутствие специфицированного метода чтения при наличии его в описании.",
+      "duplicate_of": "D-012",
+      "severity_changed_by": [],
+      "question": "Предназначен ли специфицируемый метод исключительно для сохранения порога или также для его чтения?",
+      "repaired": "",
+      "counted": true,
+      "unique": false,
+      "locations": [
+        "строка 103 (Часть B. REST API › Общие параметры)"
+      ]
+    },
+    {
+      "id": "D-018",
+      "scope": "requirement",
+      "requirements": [
+        "R-18",
+        "R-23",
+        "R-28",
+        "R-47"
+      ],
+      "criterion": "COR",
+      "severity": "critical",
+      "title": "Нарушение семантики HTTP-методов",
+      "description": "Указан HTTP-метод GET для операции сохранения и изменения состояния настроек пользователя («saveLimit»). Метод GET по спецификации HTTP/1.1 (RFC 7231) является безопасным и не должен мутировать состояние ресурсов на сервере. Кроме того, в описании статусов ответов упоминается код 201 Created.",
+      "evidence": [
+        {
+          "quote": "REST type | GET",
+          "start": 104,
+          "end": 104,
+          "match": "exact"
+        },
+        {
+          "quote": "200. Successful — Created",
+          "start": 165,
+          "end": 165,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Изменить тип HTTP-запроса на POST или PUT.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "Использование HTTP GET для изменения состояния и некорректный заголовок Created при коде 200 нарушают стандарты REST.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": "Какой HTTP-метод должен использоваться для модификации порога: POST или PUT?",
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строка 104 (Часть B. REST API › Общие параметры)",
+        "строка 165 (Статусы › 200. Successful — Created)"
+      ]
+    },
+    {
+      "id": "D-019",
+      "scope": "requirement",
+      "requirements": [
+        "R-22"
+      ],
+      "criterion": "CMP",
+      "severity": "major",
+      "title": "Отсутствует URL эндпоинта для среды Prod",
+      "description": "В таблице параметров URL для продуктивной среды указан как прочерк («—»). Это не позволяет настроить конфигурацию приложения и интеграционные маршруты для пром-среды.",
+      "evidence": [
+        {
+          "quote": "Request URL | Dev: `/alerts/saveLimit` . Prod: —",
+          "start": 108,
+          "end": 108,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Указать корректный путь эндпоинта для среды Prod.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "В параметрах API отсутствует URL эндпоинта для продуктивной среды.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": "Какой URL эндпоинта должен использоваться на промышленной среде (Prod)?",
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строка 108 (Часть B. REST API › Общие параметры)"
+      ]
+    },
+    {
+      "id": "D-020",
+      "scope": "requirement",
+      "requirements": [
+        "R-23",
+        "R-18",
+        "R-28"
+      ],
+      "criterion": "COR",
+      "severity": "major",
+      "title": "Использование HTTP GET для модифицирующего запроса в cURL",
+      "description": "Команда cURL использует флаг -G (отправка данных через GET-запрос) для сохранения настроек порога. Использование метода GET для выполнения модификаций данных на сервере нарушает спецификацию HTTP REST (RFC 7231 / RFC 9110), согласно которой метод GET должен быть безопасным и не изменять состояние ресурсов.",
+      "evidence": [
+        {
+          "quote": "CURL | `curl -G \"$BASE/alerts/saveLimit\" -H \"Authorization: Bearer $TOKEN\" --data 'cardId=demo-42&amount=50000&enabled=1'`",
+          "start": 109,
+          "end": 109,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Изменить HTTP-метод метода сохранения настроек на POST или PUT и обновить пример cURL.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "Замечание является дубликатом D-018 в части использования HTTP GET для модифицирующих операций.",
+      "duplicate_of": "D-018",
+      "severity_changed_by": [],
+      "question": "Планируется ли изменить HTTP-метод API сохранения порога с GET на POST или PUT?",
+      "repaired": "",
+      "counted": true,
+      "unique": false,
+      "locations": [
+        "строка 109 (Часть B. REST API › Общие параметры)"
+      ]
+    },
+    {
+      "id": "D-021",
+      "scope": "requirement",
+      "requirements": [
+        "R-24"
+      ],
+      "criterion": "CMP",
+      "severity": "minor",
+      "title": "Отсутствует ссылка на спецификацию Swagger",
+      "description": "Поле Swagger содержит прочерк, спецификация эндпоинта в OpenAPI/Swagger не привязана к документу требований.",
+      "evidence": [
+        {
+          "quote": "Swagger | —",
+          "start": 110,
+          "end": 110,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Указать ссылку на файл Swagger/OpenAPI спецификации эндпоинта.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "Поле Swagger содержит прочерк, спецификация эндпоинта не привязана.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": null,
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строка 110 (Часть B. REST API › Общие параметры)"
+      ]
+    },
+    {
+      "id": "D-022",
+      "scope": "requirement",
+      "requirements": [
+        "R-27",
+        "R-29",
+        "R-37"
+      ],
+      "criterion": "CMP",
+      "severity": "major",
+      "title": "Неполнота описания валидации параметра переключателя",
+      "description": "Шаг 3 включает проверку переключателя (enabled), но в дальнейших шагах (шаг 5) регламентированы действия только при отклонении суммы. Не описаны правила обработки ошибок и результат при невалидном значении параметра enabled.",
+      "evidence": [
+        {
+          "quote": "3. Проверить сумму и переключатель.",
+          "start": 119,
+          "end": 119,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Указать явное поведение системы при передаче некорректного значения параметра enabled.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "В логике работы метода не регламентирована обработка ошибок при некорректном параметре enabled.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": "Какое поведение и код ответа предусмотрены при передаче недопустимого значения параметра enabled (например, отличного от 0 и 1)?",
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строка 119 (Часть B. REST API › Логика работы метода)"
+      ]
+    },
+    {
+      "id": "D-023",
+      "scope": "requirement",
+      "requirements": [
+        "R-29",
+        "R-46",
+        "R-47",
+        "R-51"
+      ],
+      "criterion": "CNS",
+      "severity": "critical",
+      "title": "Противоречие в коде HTTP-ответа при ошибке валидации суммы",
+      "description": "Пункт 5 логики работы метода требует возвращать «результат ERROR», что в примере ответа (строка 171) оформлено как статус 200 OK с {\"result\":\"ERROR\"}. В то же время в описании статуса 400 (строки 163 и 178) указано, что при некорректных параметрах возвращается 400 Bad Request. Это создает противоречие в поведении API и кодах ответов.",
+      "evidence": [
+        {
+          "quote": "5. При отклонении суммы вернуть прежнее состояние и результат ERROR.",
+          "start": 121,
+          "end": 121,
+          "match": "exact"
+        },
+        {
+          "quote": "400. Ответ в случае, если параметры запроса заполнены неверно.",
+          "start": 163,
+          "end": 163,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Устранить противоречие: при невалидной сумме возвращать стандартный HTTP-статус 400 Bad Request вместо HTTP 200 с result: ERROR.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "В документе присутствует противоречие между ответом HTTP 200 с ERROR и стандартным кодом 400 Bad Request.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": "Какой код HTTP-статуса должен возвращаться при передаче недопустимого значения суммы: 400 Bad Request или 200 OK?",
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строка 121 (Часть B. REST API › Логика работы метода)",
+        "строка 163 (Часть B. REST API › Статусы)"
+      ]
+    },
+    {
+      "id": "D-024",
+      "scope": "requirement",
+      "requirements": [
+        "R-30",
+        "R-05",
+        "R-36"
+      ],
+      "criterion": "CMP",
+      "severity": "major",
+      "title": "Не указаны числовые значения границ порога",
+      "description": "В тексте правила указано «обе границы включены», но не содержатся сами числовые значения минимального и максимального порога, из-за чего требование не является самодостаточным.",
+      "evidence": [
+        {
+          "quote": "1. Целое число тенге, обе границы включены.",
+          "start": 124,
+          "end": 124,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Явно указать границы диапазона порога в тексте правила: «от 1 000 до 1 000 000 тенге включительно».",
+      "status": "rejected",
+      "original_severity": null,
+      "verify_note": "Границы диапазона явным образом указаны в параметрах запроса и функциональных требованиях (1 000–1 000 000).",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": "Уточните, следует ли явно прописать диапазон 1 000–1 000 000 ₸ в данный пункт?",
+      "repaired": "",
+      "counted": false,
+      "unique": false,
+      "locations": [
+        "строка 124 (Часть B. REST API › Особые правила)"
+      ]
+    },
+    {
+      "id": "D-025",
+      "scope": "requirement",
+      "requirements": [
+        "R-38",
+        "R-18",
+        "R-39"
+      ],
+      "criterion": "COR",
+      "severity": "major",
+      "title": "Некорректный заголовок Content-Type для GET-запроса без тела",
+      "description": "Спецификация заголовка Content-Type: application/json противоречит типу метода GET (строка 104) и явным условиям «Тело не используется» (строка 148). Согласно спецификации HTTP, GET-запросы передают параметры в URL и не содержат тела JSON.",
+      "evidence": [
+        {
+          "quote": "Content-Type: application/json .",
+          "start": 147,
+          "end": 147,
+          "match": "exact"
+        },
+        {
+          "quote": "Тело не используется.",
+          "start": 148,
+          "end": 148,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Удалить спецификацию заголовка Content-Type из параметров GET-запроса либо изменить метод взаимодействия на POST/PUT, если параметры должны передаваться в JSON-теле.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "Заголовок Content-Type: application/json противоречит отсутствию тела запроса и HTTP GET.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": "Предполагается ли использование HTTP GET с query-параметрами без заголовка Content-Type или метод должен принимать JSON-тело через HTTP POST?",
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строка 147 (Параметры запроса › Request body)",
+        "строка 148 (Параметры запроса › Request body)"
+      ]
+    },
+    {
+      "id": "D-026",
+      "scope": "requirement",
+      "requirements": [
+        "R-40",
+        "R-47"
+      ],
+      "criterion": "CNS",
+      "severity": "major",
+      "title": "Неопределённость перечня кодов и противоречие в интерпретации статуса 200",
+      "description": "Формулировка «400, 401 и далее» содержит неполный неопределённый перечень HTTP-кодов. Кроме того, утверждение о том, что результат 200 всегда успешный, противоречит строкам 170–172, где при коде 200 возвращается бизнес-ошибка result: ERROR.",
+      "evidence": [
+        {
+          "quote": "Если результат 200 или 201 — успешный. Если результат 400, 401 и далее — неуспешный.",
+          "start": 151,
+          "end": 151,
+          "match": "exact"
+        },
+        {
+          "quote": "{\"result\":\"ERROR\",\"message\":\"Проверьте сумму\"}",
+          "start": 171,
+          "end": 171,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Убрать выражение «и далее», явно перечислить возвращаемые HTTP-статусы и уточнить, что при HTTP 200 успех определятся значением поля result.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "Утверждение о том, что статус 200 всегда успешный, противоречит наличию бизнес-ошибки result: ERROR при коде 200.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": "Какие конкретно HTTP-коды возвращает API и должна ли бизнес-ошибка проверки суммы возвращаться со статусом 400 Bad Request вместо HTTP 200 OK?",
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строка 151 (Часть B. REST API › Ответ)",
+        "строка 171 (Статусы › 200. Successful — Created)"
+      ]
+    },
+    {
+      "id": "D-027",
+      "scope": "requirement",
+      "requirements": [
+        "R-42",
+        "R-36"
+      ],
+      "criterion": "CNS",
+      "severity": "major",
+      "title": "Несогласованность типа данных параметра amount между запросом и ответом",
+      "description": "Параметр amount в ответе определен с типом string (строка 156), тогда как в спецификации параметров запроса (строка 143) он имеет тип integer. Несоответствие типов одного и того же сущностного поля усложняет сериализацию и валидацию данных на клиенте.",
+      "evidence": [
+        {
+          "quote": "amount | string | При успехе | Порог в тенге | limit_kzt",
+          "start": 156,
+          "end": 156,
+          "match": "exact"
+        },
+        {
+          "quote": "amount | integer | 32 bit | Да | 1 000–1 000 000 | Порог в тенге | limit_kzt",
+          "start": 143,
+          "end": 143,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Указать для параметра amount в ответе тип integer для приведения к единому формату данных с запросом.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "Тип параметра amount различается в таблицах запроса (integer) и ответа (string).",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": "Должен ли параметр amount в JSON-ответе возвращаться как число (integer) или как строка (string)?",
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строка 156 (Часть B. REST API › Ответ)",
+        "строка 143 (Параметры запроса › Query-параметры)"
+      ]
+    },
+    {
+      "id": "D-028",
+      "scope": "requirement",
+      "requirements": [
+        "R-43",
+        "R-42",
+        "R-44"
+      ],
+      "criterion": "CMP",
+      "severity": "minor",
+      "title": "Не указано условие присутствия поля enabled в ответе",
+      "description": "В таблице параметров ответа для поля enabled указаны возможные значения («0» или «1»), но не указано условие его появления в теле ответа (например, «При успехе»), в отличие от соседних полей amount и message. Это создаёт неполноту спецификации ответа при ошибках.",
+      "evidence": [
+        {
+          "quote": "`enabled` | string | «0» или «1» | Признак включения | `enabled`",
+          "start": 157,
+          "end": 157,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Указать в столбце Logic условия возврата поля, аналогично полю amount: «При успехе».",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "Для поля enabled в спецификации ответа не указаны условия его появления в теле.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": "Поле enabled возвращается в теле ответа только при успешном выполнении запроса (result OK)?",
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строка 157 (Часть B. REST API › Ответ)"
+      ]
+    },
+    {
+      "id": "D-029",
+      "scope": "requirement",
+      "requirements": [
+        "R-45",
+        "R-47",
+        "R-29"
+      ],
+      "criterion": "CNS",
+      "severity": "major",
+      "title": "Противоречие в назначении кодов HTTP 200 и возврате бизнес-ошибок",
+      "description": "Описание утверждает, что код 200 возвращается в случае успешного выполнения метода. Однако в примерах для статуса 200 (строка 171) с кодом 200 возвращается также бизнес-ошибка {\"result\":\"ERROR\",\"message\":\"Проверьте сумму\"}, а сам статус 200 назван «Created» (строка 165). Это приводит к неоднозначности при реализации обработки ответов клиентом.",
+      "evidence": [
+        {
+          "quote": "200. Ответ в случае успешного выполнения метода.",
+          "start": 162,
+          "end": 162,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Скоректировать описание статуса 200 или отделить бизнес-ошибки валидации от статуса 200, возвращая для ошибок стандартный код 400 Bad Request.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "Дублирует замечание D-026 о противоречии описания успешного кодирования 200 и возврата ошибок в теле.",
+      "duplicate_of": "D-026",
+      "severity_changed_by": [],
+      "question": "Возвращает ли метод статус HTTP 200 при ошибке проверки суммы, или в этом случае должен возвращаться статус 400?",
+      "repaired": "",
+      "counted": true,
+      "unique": false,
+      "locations": [
+        "строка 162 (Часть B. REST API › Статусы)"
+      ]
+    },
+    {
+      "id": "D-030",
+      "scope": "requirement",
+      "requirements": [
+        "R-46",
+        "R-29",
+        "R-47"
+      ],
+      "criterion": "CNS",
+      "severity": "critical",
+      "title": "Противоречие между статусом HTTP 400 и возвратом бизнес-ошибки в HTTP 200",
+      "description": "Формулировка статуса 400 («параметры запроса заполнены неверно») противоречит бизнес-логике (строка 121, п. 5) и примеру ответа (строка 171), где при некорректной/отклоненной сумме возвращается HTTP 200 с полем result: ERROR. Не разграничено, какие именно ошибки параметров приводят к 400 Bad Request, а какие — к HTTP 200.",
+      "evidence": [
+        {
+          "quote": "400. Ответ в случае, если параметры запроса заполнены неверно.",
+          "start": 163,
+          "end": 163,
+          "match": "exact"
+        },
+        {
+          "quote": "5. При отклонении суммы вернуть прежнее состояние и результат ERROR.",
+          "start": 121,
+          "end": 121,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Явно разграничить синтаксические ошибки запроса (HTTP 400) и ошибки валидации значений бизнес-логики, либо перенести все ошибки параметров в HTTP 400.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "Дублирует D-023 касательно противоречия применения кодов 400 и 200 с ERROR при неверных параметрах.",
+      "duplicate_of": "D-023",
+      "severity_changed_by": [],
+      "question": "Является ли выходящая за пределы 1 000–1 000 000 ₸ сумма причиной возврата HTTP 400 или HTTP 200 с result ERROR?",
+      "repaired": "",
+      "counted": true,
+      "unique": false,
+      "locations": [
+        "строка 163 (Часть B. REST API › Статусы)",
+        "строка 121 (Часть B. REST API › Логика работы метода)"
+      ]
+    },
+    {
+      "id": "D-031",
+      "scope": "requirement",
+      "requirements": [
+        "R-47",
+        "R-40",
+        "R-45",
+        "R-29"
+      ],
+      "criterion": "COR",
+      "severity": "critical",
+      "title": "Нарушение наименования статуса HTTP 200 и семантики HTTP",
+      "description": "1) Название «200. Successful — Created» ошибочно: статус Created соответствует коду HTTP 201, а коду 200 соответствует OK. 2) Использование HTTP 200 для возврата ошибки validation ERROR ({\"result\":\"ERROR\",\"message\":\"Проверьте сумму\"}) нарушает стандарт REST API и противоречит строке 151 документа.",
+      "evidence": [
+        {
+          "quote": "200. Successful — Created",
+          "start": 165,
+          "end": 165,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Переименовать заголовок в «200. Successful — OK». Перенести пример ответа с результатом ERROR из блока 200 в описание статуса 400 (или 422).",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "Дублирует D-018 в части ошибочного именования HTTP 200 как «Created» и нарушения REST-семантики.",
+      "duplicate_of": "D-018",
+      "severity_changed_by": [],
+      "question": "Следует ли исправить название статуса 200 на OK и вынести ответы с результатом ERROR в статус 400 Bad Request?",
+      "repaired": "",
+      "counted": true,
+      "unique": false,
+      "locations": [
+        "строка 165 (Статусы › 200. Successful — Created)"
+      ]
+    },
+    {
+      "id": "D-032",
+      "scope": "requirement",
+      "requirements": [
+        "R-49",
+        "R-53",
+        "R-54"
+      ],
+      "criterion": "CNS",
+      "severity": "major",
+      "title": "Противоречие в использовании статусов 403 и 404",
+      "description": "В списке статусов задекларирован код 403 Forbidden. Однако в подробном описании этого подраздела (строка 189) указано: «Для чужой карты возвращается 404, как и для отсутствующей карты», и приводится JSON ответа с кодом 404. Возникает противоречие: задекларирован код 403, но фактически возвращается 404.",
+      "evidence": [
+        {
+          "quote": "403. Ответ в случае, если на указанный ресурс доступ запрещен.",
+          "start": 175,
+          "end": 175,
+          "match": "exact"
+        },
+        {
+          "quote": "Для чужой карты возвращается 404, как и для отсутствующей карты.",
+          "start": 189,
+          "end": 189,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Если при доступе к чужой карте возвращается статус 404, необходимо заменить статус 403 на 404 в списке кодов ответов.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "Задекларирован заголовок 403, но в описании раздела указан возврат кода 404.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": "Какова итоговая спецификация метода: возвращать HTTP 403 или HTTP 404 при запросе настроек чужой карты?",
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строка 175 (Статусы › 200. Successful — Created)",
+        "строка 189 (Статусы › 403. Unsuccessful — Forbidden)"
+      ]
+    },
+    {
+      "id": "D-033",
+      "scope": "requirement",
+      "requirements": [
+        "R-53",
+        "R-49"
+      ],
+      "criterion": "CNS",
+      "severity": "major",
+      "title": "Возврат 404 вместо 403 при вызове для чужой карты",
+      "description": "В подразделе 403 Forbidden указано, что при обращении к чужой карте возвращается код 404. Это противоречит наличию статуса 403 в перечне поддерживаемых кодов ответа и оставляет сам статус 403 без описания формата ответа.",
+      "evidence": [
+        {
+          "quote": "Для чужой карты возвращается 404, как и для отсутствующей карты.",
+          "start": 189,
+          "end": 189,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Уточнить код ответа: либо возвращать HTTP 403 Forbidden при отсутствии прав на карту, либо исключить 403 из списка кодов API и описать обработку чужой карты в рамках статуса 404 Not Found.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "Дублирует D-032, рассматривая ту же коллизию между кодами 403 и 404.",
+      "duplicate_of": "D-032",
+      "severity_changed_by": [],
+      "question": "Каким HTTP-кодом API должен отвечать при передаче идентификатора чужой карты: 403 Forbidden или 404 Not Found?",
+      "repaired": "",
+      "counted": true,
+      "unique": false,
+      "locations": [
+        "строка 189 (Статусы › 403. Unsuccessful — Forbidden)"
+      ]
+    },
+    {
+      "id": "D-034",
+      "scope": "requirement",
+      "requirements": [
+        "R-54",
+        "R-50"
+      ],
+      "criterion": "CMP",
+      "severity": "minor",
+      "title": "Отсутствие статуса 404 в общем перечне кодов API",
+      "description": "Пример ответа с ошибкой 404 приведен в спецификации, но сам статус 404 не описан в общем списке кодов ответа API (строки 162–176), а заголовок подраздела не соответствует принятому шаблону именования кодов.",
+      "evidence": [
+        {
+          "quote": "{\"message\":\"Карта не найдена\"}",
+          "start": 192,
+          "end": 192,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Добавить описание коду 404 в список кодов ответа и применить единообразное оформление заголовка: #### 404. Unsuccessful — Not found.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "Код 404 отсутствует в общем списке статусов ответа API в начале раздела.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": null,
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строка 192 (Статусы › 403. Unsuccessful — Forbidden)"
+      ]
+    },
+    {
+      "id": "D-035",
+      "scope": "set",
+      "requirements": [
+        "R-18",
+        "R-22",
+        "R-23"
+      ],
+      "criterion": "S-CNS",
+      "severity": "critical",
+      "title": "Использование HTTP-метода GET для мутации данных и передача параметров в Query",
+      "description": "Спецификация указывает HTTP-метод GET и передачу параметров состояния (`amount`, `enabled`) в Query-параметрах для операции сохранения порога. Это противоречит стандарту HTTP/REST, создаёт риски безопасности (кеширование, логирование чувствительных данных) и противоречит логике работы метода.",
+      "evidence": [
+        {
+          "quote": "REST type | GET",
+          "start": 104,
+          "end": 104,
+          "match": "exact"
+        },
+        {
+          "quote": "Dev: `/alerts/saveLimit` . Prod: —",
+          "start": 108,
+          "end": 108,
+          "match": "exact"
+        },
+        {
+          "quote": "curl -G \"$BASE/alerts/saveLimit\" -H \"Authorization: Bearer $TOKEN\" --data 'cardId=demo-42&amount=50000&enabled=1'",
+          "start": 109,
+          "end": 109,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Изменить метод на POST или PUT, а параметры `cardId`, `amount`, `enabled` передавать в теле запроса (Request body) в формате JSON.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "Дублирует D-018 на уровне набора требований.",
+      "duplicate_of": "D-018",
+      "severity_changed_by": [],
+      "question": "Почему для метода сохранения лимитов выбран HTTP GET вместо POST/PUT?",
+      "repaired": "",
+      "counted": true,
+      "unique": false,
+      "locations": [
+        "строка 104 (Часть B. REST API › Общие параметры)",
+        "строка 108 (Часть B. REST API › Общие параметры)",
+        "строка 109 (Часть B. REST API › Общие параметры)"
+      ]
+    },
+    {
+      "id": "D-036",
+      "scope": "set",
+      "requirements": [
+        "R-03",
+        "R-17"
+      ],
+      "criterion": "S-CMP",
+      "severity": "critical",
+      "title": "Отсутствует спецификация API для чтения настроек порога",
+      "description": "В описании UI (строка 29) указано отображение текущего состояния переключателя и порога, а в описании REST API (строка 103) упоминается «чтение порога». Однако в документе специфицирован только метод сохранения `/alerts/saveLimit`. Метод получения настроек отсутствует.",
+      "evidence": [
+        {
+          "quote": "На экране видны переключатель, поле «Порог, ₸», сумма за месяц и кнопка «Сохранить».",
+          "start": 29,
+          "end": 29,
+          "match": "exact"
+        },
+        {
+          "quote": "Description | Сохранение порога. Функциональные требования: чтение порога",
+          "start": 103,
+          "end": 103,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Добавить спецификацию отдельного эндпоинта (например, `GET /alerts/getLimit`), возвращающего текущие настройки порога для указанной карты.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "Дублирует D-012 на уровне набора требований.",
+      "duplicate_of": "D-012",
+      "severity_changed_by": [],
+      "question": "Какой API-эндпоинт должен использоваться мобильным приложением для чтения текущих настроек порога?",
+      "repaired": "",
+      "counted": true,
+      "unique": false,
+      "locations": [
+        "строка 29 (Часть A. Новый функционал › Дизайн процесса UI)",
+        "строка 103 (Часть B. REST API › Общие параметры)"
+      ]
+    },
+    {
+      "id": "D-037",
+      "scope": "set",
+      "requirements": [
+        "R-36",
+        "R-42",
+        "R-47"
+      ],
+      "criterion": "S-CNS",
+      "severity": "major",
+      "title": "Несоответствие типов данных поля amount в запросе и ответе API",
+      "description": "В таблице Query-параметров поле `amount` имеет тип `integer` (32 bit), тогда как в таблице описания ответа и примерах JSON поле `amount` указано как `string` (\"50000\").",
+      "evidence": [
+        {
+          "quote": "`amount` | integer | 32 bit | Да | 1 000–1 000 000 | Порог в тенге | `limit_kzt`",
+          "start": 143,
+          "end": 143,
+          "match": "exact"
+        },
+        {
+          "quote": "`amount` | string | При успехе | Порог в тенге | `limit_kzt`",
+          "start": 156,
+          "end": 156,
+          "match": "exact"
+        },
+        {
+          "quote": "{\"result\":\"OK\",\"amount\":\"50000\",\"enabled\":\"1\"}",
+          "start": 167,
+          "end": 167,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Привести тип поля `amount` к единому формату (`integer` или `number`) во всех разделах спецификации API.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "Дублирует D-027 на уровне набора требований.",
+      "duplicate_of": "D-027",
+      "severity_changed_by": [],
+      "question": "В каком типе данных (число или строка) сервер должен возвращать значение `amount`?",
+      "repaired": "",
+      "counted": true,
+      "unique": false,
+      "locations": [
+        "строка 143 (Параметры запроса › Query-параметры)",
+        "строка 156 (Часть B. REST API › Ответ)",
+        "строка 167 (Статусы › 200. Successful — Created)"
+      ]
+    },
+    {
+      "id": "D-038",
+      "scope": "set",
+      "requirements": [
+        "R-29",
+        "R-46"
+      ],
+      "criterion": "S-CNS",
+      "severity": "major",
+      "title": "Противоречие в обработке ошибок валидации (HTTP 200 vs HTTP 400)",
+      "description": "В подразделе 200 OK приводится пример ответа с ошибкой `{\"result\":\"ERROR\",\"message\":\"Проверьте сумму\"}`, тогда как для неверных параметров специфицирован статус 400 Bad Request.",
+      "evidence": [
+        {
+          "quote": "При отклонении суммы вернуть прежнее состояние и результат ERROR.",
+          "start": 121,
+          "end": 121,
+          "match": "exact"
+        },
+        {
+          "quote": "400. Ответ в случае, если параметры запроса заполнены неверно.",
+          "start": 163,
+          "end": 163,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Использовать стандартные HTTP-статусы ошибок (400 Bad Request) вместо возврата ошибки валидации внутри ответа со статусом 200 OK.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "Дублирует D-023 на уровне набора требований.",
+      "duplicate_of": "D-023",
+      "severity_changed_by": [],
+      "question": "Должна ли ошибка валидации суммы возвращаться с HTTP-статусом 400 или с 200 OK и телом ERROR?",
+      "repaired": "",
+      "counted": true,
+      "unique": false,
+      "locations": [
+        "строка 121 (Часть B. REST API › Логика работы метода)",
+        "строка 163 (Часть B. REST API › Статусы)"
+      ]
+    },
+    {
+      "id": "D-039",
+      "scope": "set",
+      "requirements": [
+        "R-53"
+      ],
+      "criterion": "S-CNS",
+      "severity": "major",
+      "title": "Противоречие в коде ответа авторизации/доступа (403 vs 404)",
+      "description": "Заголовок подраздела указывает код 403 Forbidden, однако в описании и примере JSON указан код 404 Not Found.",
+      "evidence": [
+        {
+          "quote": "403. Unsuccessful — Forbidden",
+          "start": 188,
+          "end": 188,
+          "match": "exact"
+        },
+        {
+          "quote": "Для чужой карты возвращается 404, как и для отсутствующей карты.",
+          "start": 189,
+          "end": 189,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Исправить заголовок раздела на 404 Not Found или разграничить случаи 403 (нет прав) и 404 (карта не найдена).",
+      "status": "confirmed",
+      "original_severity": "minor",
+      "verify_note": "Дублирует D-032 на уровне набора требований.",
+      "duplicate_of": "D-032",
+      "severity_changed_by": [
+        "политика серьёзности"
+      ],
+      "question": "Какой именно HTTP-код должен возвращаться при попытке изменить настройки чужой карты — 403 или 404?",
+      "repaired": "",
+      "counted": true,
+      "unique": false,
+      "locations": [
+        "строка 188 (Статусы › 403. Unsuccessful — Forbidden)",
+        "строка 189 (Статусы › 403. Unsuccessful — Forbidden)"
+      ]
+    },
+    {
+      "id": "D-040",
+      "scope": "set",
+      "requirements": [
+        "R-13"
+      ],
+      "criterion": "S-CMP",
+      "severity": "minor",
+      "title": "Незаполненные разделы и ревью спецификации",
+      "description": "В документе содержатся незаполненные шаблонные блоки: тестирование (строка 57), чек-лист ревью (строки 68–86), метаданные версионирования и согласование (строки 88–91).",
+      "evidence": [
+        {
+          "quote": "заполняются тестировщиками",
+          "start": 57,
+          "end": 57,
+          "match": "exact"
+        },
+        {
+          "quote": "Документ (версия/дата) в источнике не заполнен. Пункты чек-листа приведены как в шаблоне, отметки не проставлены.",
+          "start": 68,
+          "end": 68,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Заполнить результаты ревью, проставить отметки в чек-листе, указать номер версии документа и заполнить блок согласующих лиц.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "В документе присутствуют незаполненные шаблонные разделы, чек-лист ревью и блок согласования.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": "Кто является ответственным за согласование спецификации и какая текущая версия документа?",
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строка 57 (Требования к тестированию › Тестирование требований)",
+        "строка 68 (Часть A. Новый функционал › Ревью требований)"
+      ]
+    },
+    {
+      "id": "D-041",
+      "scope": "set",
+      "requirements": [],
+      "criterion": "S-CMH",
+      "severity": "minor",
+      "title": "Понятность: Описание взаимодействия между компонентами в REST API содержательно неоднозначно из-за совмещения ответа 200 OK с бизнес-ошибками (строки 166–172).",
+      "description": "Описание взаимодействия между компонентами в REST API содержательно неоднозначно из-за совмещения ответа 200 OK с бизнес-ошибками (строки 166–172).",
+      "evidence": [
+        {
+          "quote": "{\"result\":\"ERROR\",\"message\":\"Проверьте сумму\"}",
+          "start": 171,
+          "end": 171,
+          "match": "exact"
+        },
+        {
+          "quote": "200. Successful — Created",
+          "start": 165,
+          "end": 165,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Устранить неоднозначные термины и сокращения: дать определения или глоссарий.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "Спецификация REST API содержит неоднозначное смешивание кода HTTP 200 OK с бизнес-ошибками в ответе.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": null,
+      "repaired": "замечание построено из оценки критерия набора; цитата добавлена контролем качества",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строка 171 (Статусы › 200. Successful — Created)",
+        "строка 165 (Статусы › 200. Successful — Created)"
+      ]
+    },
+    {
+      "id": "D-042",
+      "scope": "set",
+      "requirements": [],
+      "criterion": "S-VAL",
+      "severity": "minor",
+      "title": "Возможность валидации: Критерии приемки (строки 59–66) покрывают только базовые положительные кейсы и не содержат негативных проверок и граничных условий API.",
+      "description": "Критерии приемки (строки 59–66) покрывают только базовые положительные кейсы и не содержат негативных проверок и граничных условий API.",
+      "evidence": [
+        {
+          "quote": "Расходы 48 500 ₸, порог 50 000 ₸ | Провести покупку на 1 500 ₸ | Итог 50 000 ₸ и один push | | Покупка 31 января в 23:58 на 4 000 ₸ | Провести 1 февраля в 00:03 по Алматы | Февральский счётчик вырос на 4 000 ₸ | | Расходы 19 900 ₸, порог 20 000 ₸ | Перевести 500 ₸ | Счётчик показывает 19 900 ₸",
+          "start": 63,
+          "end": 65,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Добавить критерии приёмки, по которым можно подтвердить выполнение требований.",
+      "status": "confirmed",
+      "original_severity": "major",
+      "verify_note": "Таблица критериев приёмки ограничена положительными кейсами и не содержит проверок негативных сценариев.",
+      "duplicate_of": null,
+      "severity_changed_by": [
+        "самопроверка"
+      ],
+      "question": null,
+      "repaired": "замечание построено из оценки критерия набора; цитата добавлена контролем качества",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строки 63–65 (Часть A. Новый функционал › Критерии приемки)"
+      ]
+    },
+    {
+      "id": "D-043",
+      "scope": "set",
+      "requirements": [],
+      "criterion": "S-RNK",
+      "severity": "minor",
+      "title": "Ранжирование: В документе полностью отсутствует информация о приоритетах (важности) и стабильности требований.",
+      "description": "В документе полностью отсутствует информация о приоритетах (важности) и стабильности требований.",
+      "evidence": [],
+      "recommendation": "Указать приоритет и стабильность для каждого требования.",
+      "status": "rejected",
+      "original_severity": null,
+      "verify_note": "снято контролем качества: Требование о ранжировании не подкрепляется конкретным изолированным фрагментом дефектного текста, так как отсутствие приоритетов — это дефект полноты всего набора спецификаций в целом.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": null,
+      "repaired": "замечание построено из оценки критерия набора; снято: дефект не привязан к тексту документа",
+      "counted": false,
+      "unique": false,
+      "locations": []
+    },
+    {
+      "id": "D-044",
+      "scope": "set",
+      "requirements": [],
+      "criterion": "S-MOD",
+      "severity": "minor",
+      "title": "Модифицируемость: Отсутствует версионирование документа (строка 68), а часть функциональных требований дублируется в разделе REST API.",
+      "description": "Отсутствует версионирование документа (строка 68), а часть функциональных требований дублируется в разделе REST API.",
+      "evidence": [
+        {
+          "quote": "Документ (версия/дата) в источнике не заполнен.",
+          "start": 68,
+          "end": 68,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Устранить дублирование и вести версии документа, чтобы изменения вносились в одном месте.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "Отсутствует версионирование документа и присутствует дублирование функциональных правил в разделе API.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": null,
+      "repaired": "замечание построено из оценки критерия набора; цитата добавлена контролем качества",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строка 68 (Часть A. Новый функционал › Ревью требований)"
+      ]
+    },
+    {
+      "id": "D-045",
+      "scope": "set",
+      "requirements": [],
+      "criterion": "S-TRC",
+      "severity": "minor",
+      "title": "Трассируемость набора: Отсутствует сквозная трассировка между экраном UI (строка 29), описанным REST API (строки 104–108) и нефункциональными требованиями.",
+      "description": "Отсутствует сквозная трассировка между экраном UI (строка 29), описанным REST API (строки 104–108) и нефункциональными требованиями.",
+      "evidence": [
+        {
+          "quote": "Карты → Расходы → Уведомления. На экране видны переключатель, поле «Порог, ₸», сумма за месяц и кнопка «Сохранить». При ошибке ввода сообщение появляется под полем.",
+          "start": 29,
+          "end": 29,
+          "match": "exact"
+        },
+        {
+          "quote": "REST type | GET",
+          "start": 104,
+          "end": 104,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Связать требования с целями и критериями приёмки уникальными идентификаторами.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "Отсутствуют явные идентификаторы для трассировки требований между UI, API и нефункциональными разделами.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": null,
+      "repaired": "замечание построено из оценки критерия набора; цитата добавлена контролем качества",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строка 29 (Часть A. Новый функционал › Дизайн процесса UI)",
+        "строка 104 (Часть B. REST API › Общие параметры)"
+      ]
+    }
+  ],
+  "set_assessment": [
+    {
+      "criterion": "S-CMP",
+      "status": "issue",
+      "comment": "В документе отсутствуют спецификация метода чтения настроек (строка 103), разделы тестирования (строка 57), отметки чек-листа ревью (строки 68–86) и блок согласования (строка 91)."
+    },
+    {
+      "criterion": "S-CNS",
+      "status": "issue",
+      "comment": "Присутствуют прямые противоречия между типом HTTP-метода GET и назначением сохранения (строки 104, 108), типами данных (строки 143 и 156), а также кодами ответов 403 и 404 (строки 188–189)."
+    },
+    {
+      "criterion": "S-FEA",
+      "status": "ok",
+      "comment": "Функционал расчета порогов и отправки push-уведомлений выполним при условии исправления контракта API и добавления недостающих методов."
+    },
+    {
+      "criterion": "S-CMH",
+      "status": "issue",
+      "comment": "Описание взаимодействия между компонентами в REST API содержательно неоднозначно из-за совмещения ответа 200 OK с бизнес-ошибками (строки 166–172)."
+    },
+    {
+      "criterion": "S-VAL",
+      "status": "issue",
+      "comment": "Критерии приемки (строки 59–66) покрывают только базовые положительные кейсы и не содержат негативных проверок и граничных условий API."
+    },
+    {
+      "criterion": "S-RNK",
+      "status": "issue",
+      "comment": "В документе полностью отсутствует информация о приоритетах (важности) и стабильности требований."
+    },
+    {
+      "criterion": "S-MOD",
+      "status": "issue",
+      "comment": "Отсутствует версионирование документа (строка 68), а часть функциональных требований дублируется в разделе REST API."
+    },
+    {
+      "criterion": "S-TRC",
+      "status": "issue",
+      "comment": "Отсутствует сквозная трассировка между экраном UI (строка 29), описанным REST API (строки 104–108) и нефункциональными требованиями."
+    }
+  ],
+  "nfr_coverage": [
+    {
+      "category": "performance",
+      "status": "partial",
+      "comment": "Задано время отправки push (до 1 минуты), но отсутствуют требования к времени отклика REST API и пиковой производительности сервиса.",
+      "evidence": [
+        {
+          "quote": "Сервис передаёт push на отправку в течение минуты после получения события.",
+          "start": 46,
+          "end": 46,
+          "match": "exact"
+        }
+      ]
+    },
+    {
+      "category": "reliability",
+      "status": "partial",
+      "comment": "Указано требование идемпотентности при обработке повторных событий процессинга, но не описаны требования к доступности (SLA) и поведению при сбоях.",
+      "evidence": [
+        {
+          "quote": "Повторная доставка одного события процессинга сохраняет исходный итог.",
+          "start": 52,
+          "end": 52,
+          "match": "exact"
+        }
+      ]
+    },
+    {
+      "category": "security",
+      "status": "partial",
+      "comment": "Указана авторизация по Bearer-токену и проверка принадлежности карты, однако использование метода GET с передачей параметров мутации в URL снижает безопасность.",
+      "evidence": [
+        {
+          "quote": "Authorization | Bearer, сессия владельца карты",
+          "start": 105,
+          "end": 105,
+          "match": "exact"
+        }
+      ]
+    },
+    {
+      "category": "usability",
+      "status": "partial",
+      "comment": "Кратко описан UI и место отображения ошибок ввода, но отсутствуют требования к локализации и доступности.",
+      "evidence": [
+        {
+          "quote": "Карты → Расходы → Уведомления. На экране видны переключатель, поле «Порог, ₸», сумма за месяц и кнопка «Сохранить». При ошибке ввода сообщение появляется под полем.",
+          "start": 29,
+          "end": 29,
+          "match": "exact"
+        }
+      ]
+    },
+    {
+      "category": "maintainability",
+      "status": "missing",
+      "comment": "Требования к логированию, трассировке операций и мониторингу состояния системы полностью отсутствуют.",
+      "evidence": [
+        {
+          "quote": "Нефункциональные требования",
+          "start": 45,
+          "end": 45,
+          "match": "exact"
+        }
+      ]
+    },
+    {
+      "category": "compatibility",
+      "status": "partial",
+      "comment": "Описана интеграция приложений через REST API, но не указаны требования по версионированию контрактов API и обратной совместимости.",
+      "evidence": [
+        {
+          "quote": "Приложение читает и сохраняет настройки через дочерний документ «Уведомление о расходах по карте — REST API».",
+          "start": 52,
+          "end": 52,
+          "match": "exact"
+        }
+      ]
+    },
+    {
+      "category": "portability",
+      "status": "partial",
+      "comment": "Схема отката и скрытия функционала упомянута в таблице чек-листа, но не конкретизирована в самом тексте требований.",
+      "evidence": [
+        {
+          "quote": "Реализация задачи/проекта предусматривает схему отката решений | Да / Нет / Не требуется | Да / Нет / Не требуется | При невозможности отката — варианты скрытия функционала",
+          "start": 76,
+          "end": 76,
+          "match": "exact"
+        }
+      ]
+    },
+    {
+      "category": "compliance",
+      "status": "missing",
+      "comment": "Не указаны сроки хранения персональных данных и операций, а также регуляторные требования к хранению банковской информации.",
+      "evidence": [
+        {
+          "quote": "Хранить идентификатор карты, месяц, идентификатор операции, сумму покупки в тиынах, признак отправки и порог в тенге.",
+          "start": 49,
+          "end": 49,
+          "match": "exact"
+        }
+      ]
+    }
+  ],
+  "assessment_score": {
+    "score": 69,
+    "grade": "D",
+    "requirements_avg": 89.4,
+    "set_penalty": 10,
+    "sections": [
+      {
+        "name": "Часть A. Новый функционал",
+        "requirements": 16,
+        "with_defects": 13,
+        "severities": {
+          "critical": 3,
+          "major": 8,
+          "minor": 4
+        },
+        "score": 69,
+        "grade": "D"
+      },
+      {
+        "name": "Часть B. REST API",
+        "requirements": 39,
+        "with_defects": 17,
+        "severities": {
+          "critical": 4,
+          "major": 10,
+          "minor": 3
+        },
+        "score": 69,
+        "grade": "D"
+      }
+    ]
+  },
+  "verdict": {
+    "dev": "Нет",
+    "test": "Нет",
+    "summary": "Документ «Уведомление о расходах по карте» содержит 55 требований и 30 уникальных замечаний, из которых 4 критических и 14 существенных. Основные проблемы связаны с неполнотой набора (отсутствие метода чтения настроек, разделов тестирования), противоречиями в REST API (HTTP-методы, коды 403 и 404, типы данных) и неполнотой валидации.",
+    "dev_rationale": "Разработку начинать нельзя из-за наличия критических противоречий в контракте API и логике работы (D-005, D-007, D-018, D-023 для требований R-06, R-07, R-18, R-29 и др.), а также существенных пробелов в описании бизнес-логики и структуры хранения данных (D-002, D-003, D-008, D-011).",
+    "test_rationale": "Противопоказано начинать проектирование тестов из-за отсутствия негативных сценариев, граничных условий и критериев приемки (S-VAL), нарушения семантики HTTP-методов (D-018), противоречивых кодов ответов (D-023, D-032) и неполноты покрытия состояний системы (D-002, D-003, D-015).",
+    "top_fixes": [
+      {
+        "action": "Устранить противоречия в контракте REST API (строки 104, 108, 188-189), исправить типы HTTP-методов на POST/PUT, скорректировать коды ответов (убрать 403/404 конфликты) и типы данных amount.",
+        "finding_ids": [
+          "D-018",
+          "D-023",
+          "D-025",
+          "D-026",
+          "D-027",
+          "D-032"
+        ]
+      },
+      {
+        "action": "Дополнить бизнес-логику и модель данных (R-03, R-04, R-08, R-11, R-37): описать условия валидации порога, ветвление при выключенных уведомлениях, поведение при снижении порога ниже текущих расходов и добавить признак enabled в хранение.",
+        "finding_ids": [
+          "D-002",
+          "D-003",
+          "D-008",
+          "D-011"
+        ]
+      },
+      {
+        "action": "Доработать интеграционные требования и Sequence Diagram (R-05, R-09, R-12, R-17, R-22): добавить спецификацию метода чтения настроек, запрос флага enabled в цепочку вызовов и URL эндпоинта для Prod.",
+        "finding_ids": [
+          "D-009",
+          "D-012",
+          "D-019"
+        ]
+      },
+      {
+        "action": "Скорректировать правила расчета push-уведомлений и критерии приемки (R-06, R-07, R-14, R-27): уточнить влияние возвратов прошлых месяцев, сброс лимита при новом пороге, учесть флаг enabled в исходных условиях и валидацию параметра переключателя.",
+        "finding_ids": [
+          "D-005",
+          "D-007",
+          "D-006",
+          "D-015",
+          "D-022"
+        ]
+      }
+    ],
+    "generated_by": "llm"
+  },
+  "questions": [
+    {
+      "id": "Q-01",
+      "priority": "blocker",
+      "topic": "business_rules",
+      "question": "По какой дате покупка относится к расчетному месяцу расходов: по дате совершения покупки клиентом по времени Алматы или по дате клиринга/проведения операции в процессинге?",
+      "options": [
+        "По дате совершения покупки (исправить пример №2 в критериях приёмки)",
+        "По дате клиринга/проведения операции (исправить функциональное требование Ф-2)"
+      ],
+      "default": "По дате совершения покупки в часовом поясе Алматы (согласно Ф-2); скорректировать пример №2 в критериях приёмки.",
+      "why": "Без однозначного определения даты невозможно реализовать алгоритм расчёта месячных расходов и спроектировать автотесты.",
+      "finding_ids": [
+        "D-005"
+      ],
+      "requirement_ids": [
+        "R-06",
+        "R-15"
+      ],
+      "source": "agent"
+    },
+    {
+      "id": "Q-02",
+      "priority": "blocker",
+      "topic": "business_rules",
+      "question": "Как должно обрабатываться ограничение «максимум 1 push за календарный месяц», если пользователь меняет или снижает порог ниже уже накопленной суммы расходов?",
+      "options": [
+        "Отправлять push при сохранении настройки, если расходы >= нового порога (даже если push в этом месяце уже отправлялся)",
+        "Не отправлять push при изменении порога, если в этом календарном месяце push по карте уже отправлялся",
+        "Отправлять push только при совершении следующей покупки после изменения порога"
+      ],
+      "default": "Отправлять push при сохранении настройки, если накопленная сумма >= нового порога, независимо от ранее отправленных push в этом месяце.",
+      "why": "Коллизия между Ф-3 и Ф-4 блокирует разработку бизнес-логики сервиса расходов.",
+      "finding_ids": [
+        "D-007",
+        "D-008"
+      ],
+      "requirement_ids": [
+        "R-07",
+        "R-08"
+      ],
+      "source": "agent"
+    },
+    {
+      "id": "Q-03",
+      "priority": "blocker",
+      "topic": "api",
+      "question": "Какой HTTP-метод и формат передачи параметров должны использоваться для сохранения настроек порога в REST API (/alerts/saveLimit)?",
+      "options": [
+        "HTTP POST с передачей параметров в JSON-теле (Request Body)",
+        "HTTP PUT с передачей параметров в JSON-теле (Request Body)",
+        "HTTP POST с query-параметрами в URL"
+      ],
+      "default": "HTTP POST с JSON-телом в Request Body, так как метод изменяет состояние ресурсов на сервере.",
+      "why": "Использование метода GET для мутирующей операции нарушает стандарты REST/HTTP и блокирует проектирование контракта API.",
+      "finding_ids": [
+        "D-018",
+        "D-025"
+      ],
+      "requirement_ids": [
+        "R-18",
+        "R-23",
+        "R-38",
+        "R-39",
+        "R-28",
+        "R-47"
+      ],
+      "source": "agent"
+    },
+    {
+      "id": "Q-04",
+      "priority": "blocker",
+      "topic": "api",
+      "question": "Какой код HTTP-статуса должен возвращать API при ошибках валидации входящих параметров (например, при выходе суммы за пределы 1 000–1 000 000 ₸)?",
+      "options": [
+        "HTTP 400 Bad Request с JSON-описанием ошибки",
+        "HTTP 200 OK с полем {\"result\":\"ERROR\",\"message\":\"...\"}"
+      ],
+      "default": "HTTP 400 Bad Request при всех ошибках валидации входящих параметров согласно стандарту REST.",
+      "why": "Противоречие в спецификации ответа (200 OK с result ERROR vs 400 Bad Request) блокирует клиентскую интеграцию и API-тестирование.",
+      "finding_ids": [
+        "D-023",
+        "D-026",
+        "D-041"
+      ],
+      "requirement_ids": [
+        "R-29",
+        "R-40",
+        "R-46",
+        "R-47",
+        "R-51"
+      ],
+      "source": "agent"
+    },
+    {
+      "id": "Q-05",
+      "priority": "blocker",
+      "topic": "data",
+      "question": "В какой таблице/сущности базы данных должен сохраняться статус включения уведомлений (enabled)?",
+      "options": [
+        "В таблице настроек порогов карт (добавить поле enabled)",
+        "В отдельной таблице профиля уведомлений клиента"
+      ],
+      "default": "Добавить поле enabled (boolean/smallint) в таблицу хранения настроек порога по картам.",
+      "why": "Отсутствие описания атрибута enabled в требованиях к данным блокирует проектирование схемы базы данных.",
+      "finding_ids": [
+        "D-011"
+      ],
+      "requirement_ids": [
+        "R-05",
+        "R-11",
+        "R-37"
+      ],
+      "source": "agent"
+    },
+    {
+      "id": "Q-06",
+      "priority": "blocker",
+      "topic": "api",
+      "question": "Каким REST API методом мобильное приложение должно запрашивать текущие настройки порога и статус уведомлений (enabled) при открытии экрана?",
+      "options": [
+        "Добавить метод GET /alerts/getLimit (возвращает amount и enabled)",
+        "Добавить метод GET /alerts/settings",
+        "Хранить настройки локально на клиенте (метод чтения не требуется)"
+      ],
+      "default": "Добавить спецификацию REST API метода GET /alerts/getLimit (параметр cardId, ответ: amount, enabled).",
+      "why": "Без метода чтения настроек мобильное приложение не сможет отобразить текущее состояние тумблера и значение порога.",
+      "finding_ids": [
+        "D-012"
+      ],
+      "requirement_ids": [
+        "R-12",
+        "R-17",
+        "R-22"
+      ],
+      "source": "agent"
+    },
+    {
+      "id": "Q-07",
+      "priority": "blocker",
+      "topic": "security",
+      "question": "Какой HTTP-код ответа должен возвращаться при попытке изменения настроек чужой карты?",
+      "options": [
+        "HTTP 404 Not Found (для маскировки существования чужой карты)",
+        "HTTP 403 Forbidden (отказ в доступе)"
+      ],
+      "default": "HTTP 404 Not Found с телом {\"message\":\"Карта не найдена\"} для предотвращения утечки информации о чужих картах.",
+      "why": "Несогласованность кодов 403 и 404 в спецификации препятствует корректному тестированию безопасности API.",
+      "finding_ids": [
+        "D-032"
+      ],
+      "requirement_ids": [
+        "R-26",
+        "R-49",
+        "R-53",
+        "R-54"
+      ],
+      "source": "agent"
+    },
+    {
+      "id": "Q-08",
+      "priority": "test",
+      "topic": "ui",
+      "question": "Какое конкретное сообщение об ошибке должно отображаться под полем «Порог, ₸» при вводе невалидного значения на форме UI?",
+      "options": [
+        "«Введите целое число от 1 000 до 1 000 000 ₸»",
+        "«Некорректная сумма порога»"
+      ],
+      "default": "Отображать текст «Введите целое число от 1 000 до 1 000 000 ₸» при нечисловом вводе или выходе за диапазон.",
+      "why": "Без утвержденного текста ошибки невозможно провести приемку и UX/UI тестирование мобильного приложения.",
+      "finding_ids": [
+        "D-002"
+      ],
+      "requirement_ids": [
+        "R-03",
+        "R-05"
+      ],
+      "source": "agent"
+    },
+    {
+      "id": "Q-09",
+      "priority": "test",
+      "topic": "business_rules",
+      "question": "Сбрасывается ли признак отправки push-уведомления за текущий или прошлый месяц, если возврат покупки уменьшил накопленные расходы ниже порога?",
+      "options": [
+        "Признак не сбрасывается (в течение календарного месяца отправляется максимум 1 push)",
+        "Признак сбрасывается, и последующее повторное достижение порога вызовет новый push"
+      ],
+      "default": "Признак отправки не сбрасывается: повторный push в одном календарном месяце после возврата не отправляется.",
+      "why": "Неопределенность поведения при возвратах не позволяет спроектировать интеграционные тесты для операций возврата.",
+      "finding_ids": [
+        "D-006"
+      ],
+      "requirement_ids": [
+        "R-06",
+        "R-07"
+      ],
+      "source": "agent"
+    },
+    {
+      "id": "Q-10",
+      "priority": "clarify",
+      "topic": "api",
+      "question": "Какой URL эндпоинта должен быть зафиксирован для промышленного окружения (Prod)?",
+      "options": [
+        "Относительный путь /alerts/saveLimit",
+        "Абсолютный URL https://api.bank.kz/alerts/saveLimit"
+      ],
+      "default": "Использовать относительный путь /alerts/saveLimit для всех сред.",
+      "why": "Прочерк в параметре Prod URL делает спецификацию неполной для конфигурации продуктивного контура.",
+      "finding_ids": [
+        "D-019"
+      ],
+      "requirement_ids": [
+        "R-21",
+        "R-22"
+      ],
+      "source": "agent"
+    },
+    {
+      "id": "Q-11",
+      "priority": "clarify",
+      "topic": "api",
+      "question": "В каком типе данных должен возвращаться параметр amount в JSON-ответе API при успешном сохранении?",
+      "options": [
+        "integer (число)",
+        "string (строка)"
+      ],
+      "default": "Использовать integer для единообразия типов данных в запросе и ответе.",
+      "why": "Рассогласование типов (integer в запросе, string в ответе) усложняет парсинг и валидацию данных на клиенте.",
+      "finding_ids": [
+        "D-027"
+      ],
+      "requirement_ids": [
+        "R-36",
+        "R-42"
+      ],
+      "source": "agent"
+    },
+    {
+      "id": "Q-12",
+      "priority": "clarify",
+      "topic": "nfr",
+      "question": "Какое максимальное допустимое время отклика (latency) и пиковая нагрузка (RPS) установлены для метода сохранения порога в REST API?",
+      "options": [
+        "Время отклика <= 500 мс (p95), нагрузка до 100 RPS",
+        "Время отклика <= 1000 мс (p95), нагрузка до 50 RPS"
+      ],
+      "default": "Время отклика не более 500 мс (p95) при нагрузке до 100 RPS.",
+      "why": "Отсутствие требований к производительности API не позволяет провести нагрузочное тестирование сервиса.",
+      "finding_ids": [],
+      "requirement_ids": [
+        "R-10",
+        "R-18"
+      ],
+      "source": "agent"
+    }
+  ],
+  "answers": [],
+  "quality_gate": {
+    "checks": [
+      {
+        "code": "G1",
+        "title": "Каждое выделенное требование проверено по всем критериям",
+        "status": "PASS",
+        "detail": "55 из 55"
+      },
+      {
+        "code": "G2",
+        "title": "Цитаты нарезки найдены в документе",
+        "status": "PASS",
+        "detail": "55 из 55 (дословно: 55, по строкам или приближённо: 0); не найденные в тексте отброшены при нарезке"
+      },
+      {
+        "code": "G3",
+        "title": "Каждое нарушение ссылается на конкретное место документа",
+        "status": "PASS",
+        "detail": "с дословной цитатой: 42 из 42; привязаны только к месту требования: 0; без места: 0"
+      },
+      {
+        "code": "G4",
+        "title": "Для каждого требования с дефектами предложена исправленная формулировка",
+        "status": "PASS",
+        "detail": "30 из 30"
+      },
+      {
+        "code": "G5",
+        "title": "Набор оценён по всем критериям ISO 29148 п. 5.2.6 и IEEE 830 п. 4.3",
+        "status": "PASS",
+        "detail": "все оценены"
+      },
+      {
+        "code": "G6",
+        "title": "Покрытие НФТ оценено по всем категориям, включая безопасность",
+        "status": "PASS",
+        "detail": "8 из 8 категорий"
+      },
+      {
+        "code": "G7",
+        "title": "Все нарушения прошли самопроверку",
+        "status": "PASS",
+        "detail": "без вердикта: 0 из 42"
+      },
+      {
+        "code": "G8",
+        "title": "Уточняющие вопросы к автору покрывают критичные и существенные нарушения",
+        "status": "PASS",
+        "detail": "вопросов: 12 (блокируют разработку: 7); критичных покрыто 4 из 4, существенных — 14 из 14"
+      },
+      {
+        "code": "G9",
+        "title": "Аналитические этапы выполнены основными моделями",
+        "status": "PASS",
+        "detail": "облегчёнными моделями: 0 из 13 запросов"
+      },
+      {
+        "code": "G10",
+        "title": "Документ проверен на prompt-инъекции и скрытый текст",
+        "status": "PASS",
+        "detail": "не обнаружено"
+      }
+    ],
+    "repair_rounds": 1
+  },
+  "baseline_comparison": null,
+  "heuristic_signals": [
+    {
+      "rule": "placeholder",
+      "criterion": "CMP",
+      "message": "Заглушка или незаполненное место",
+      "start": 3,
+      "end": 3,
+      "matches": [
+        "не вычитывался"
+      ]
+    },
+    {
+      "rule": "time",
+      "criterion": "VER",
+      "message": "Неизмеримое требование ко времени",
+      "start": 23,
+      "end": 23,
+      "matches": [
+        "в момент покупки"
+      ]
+    },
+    {
+      "rule": "placeholder",
+      "criterion": "CMP",
+      "message": "Заглушка или незаполненное место",
+      "start": 57,
+      "end": 57,
+      "matches": [
+        "заполняются"
+      ]
+    },
+    {
+      "rule": "placeholder",
+      "criterion": "CMP",
+      "message": "Заглушка или незаполненное место",
+      "start": 68,
+      "end": 68,
+      "matches": [
+        "не заполнен"
+      ]
+    },
+    {
+      "rule": "unfilled_choice",
+      "criterion": "CMP",
+      "message": "Не выбран вариант из шаблона («Да / Нет»)",
+      "start": 72,
+      "end": 72,
+      "matches": [
+        "Да / Нет",
+        "Да / Нет"
+      ]
+    },
+    {
+      "rule": "empty_cell",
+      "criterion": "CMP",
+      "message": "Пустое значение в таблице («—» или пустая ячейка)",
+      "start": 72,
+      "end": 72,
+      "matches": [
+        "1 из 4 ячеек"
+      ]
+    },
+    {
+      "rule": "unfilled_choice",
+      "criterion": "CMP",
+      "message": "Не выбран вариант из шаблона («Да / Нет»)",
+      "start": 73,
+      "end": 73,
+      "matches": [
+        "Да / Нет",
+        "Да / Нет"
+      ]
+    },
+    {
+      "rule": "empty_cell",
+      "criterion": "CMP",
+      "message": "Пустое значение в таблице («—» или пустая ячейка)",
+      "start": 73,
+      "end": 73,
+      "matches": [
+        "1 из 4 ячеек"
+      ]
+    },
+    {
+      "rule": "unfilled_choice",
+      "criterion": "CMP",
+      "message": "Не выбран вариант из шаблона («Да / Нет»)",
+      "start": 74,
+      "end": 74,
+      "matches": [
+        "Да / Нет",
+        "Да / Нет"
+      ]
+    },
+    {
+      "rule": "empty_cell",
+      "criterion": "CMP",
+      "message": "Пустое значение в таблице («—» или пустая ячейка)",
+      "start": 74,
+      "end": 74,
+      "matches": [
+        "1 из 4 ячеек"
+      ]
+    },
+    {
+      "rule": "unfilled_choice",
+      "criterion": "CMP",
+      "message": "Не выбран вариант из шаблона («Да / Нет»)",
+      "start": 75,
+      "end": 75,
+      "matches": [
+        "Да / Нет",
+        "Да / Нет"
+      ]
+    },
+    {
+      "rule": "empty_cell",
+      "criterion": "CMP",
+      "message": "Пустое значение в таблице («—» или пустая ячейка)",
+      "start": 75,
+      "end": 75,
+      "matches": [
+        "1 из 4 ячеек"
+      ]
+    },
+    {
+      "rule": "unfilled_choice",
+      "criterion": "CMP",
+      "message": "Не выбран вариант из шаблона («Да / Нет»)",
+      "start": 76,
+      "end": 76,
+      "matches": [
+        "Да / Нет",
+        "Да / Нет"
+      ]
+    },
+    {
+      "rule": "optional",
+      "criterion": "UNA",
+      "message": "Необязательная модальность («может», «желательно»)",
+      "start": 77,
+      "end": 77,
+      "matches": [
+        "может"
+      ]
+    },
+    {
+      "rule": "unfilled_choice",
+      "criterion": "CMP",
+      "message": "Не выбран вариант из шаблона («Да / Нет»)",
+      "start": 77,
+      "end": 77,
+      "matches": [
+        "Да / Нет",
+        "Да / Нет"
+      ]
+    },
+    {
+      "rule": "empty_cell",
+      "criterion": "CMP",
+      "message": "Пустое значение в таблице («—» или пустая ячейка)",
+      "start": 77,
+      "end": 77,
+      "matches": [
+        "1 из 4 ячеек"
+      ]
+    },
+    {
+      "rule": "unfilled_choice",
+      "criterion": "CMP",
+      "message": "Не выбран вариант из шаблона («Да / Нет»)",
+      "start": 78,
+      "end": 78,
+      "matches": [
+        "Да / Нет",
+        "Да / Нет"
+      ]
+    },
+    {
+      "rule": "empty_cell",
+      "criterion": "CMP",
+      "message": "Пустое значение в таблице («—» или пустая ячейка)",
+      "start": 78,
+      "end": 78,
+      "matches": [
+        "1 из 4 ячеек"
+      ]
+    },
+    {
+      "rule": "unfilled_choice",
+      "criterion": "CMP",
+      "message": "Не выбран вариант из шаблона («Да / Нет»)",
+      "start": 79,
+      "end": 79,
+      "matches": [
+        "Да / Нет",
+        "Да / Нет"
+      ]
+    },
+    {
+      "rule": "empty_cell",
+      "criterion": "CMP",
+      "message": "Пустое значение в таблице («—» или пустая ячейка)",
+      "start": 79,
+      "end": 79,
+      "matches": [
+        "1 из 4 ячеек"
+      ]
+    },
+    {
+      "rule": "unfilled_choice",
+      "criterion": "CMP",
+      "message": "Не выбран вариант из шаблона («Да / Нет»)",
+      "start": 80,
+      "end": 80,
+      "matches": [
+        "Да / Нет",
+        "Да / Нет"
+      ]
+    },
+    {
+      "rule": "unfilled_choice",
+      "criterion": "CMP",
+      "message": "Не выбран вариант из шаблона («Да / Нет»)",
+      "start": 81,
+      "end": 81,
+      "matches": [
+        "Да / Нет",
+        "Да / Нет"
+      ]
+    },
+    {
+      "rule": "empty_cell",
+      "criterion": "CMP",
+      "message": "Пустое значение в таблице («—» или пустая ячейка)",
+      "start": 81,
+      "end": 81,
+      "matches": [
+        "1 из 4 ячеек"
+      ]
+    },
+    {
+      "rule": "unfilled_choice",
+      "criterion": "CMP",
+      "message": "Не выбран вариант из шаблона («Да / Нет»)",
+      "start": 82,
+      "end": 82,
+      "matches": [
+        "Да / Нет",
+        "Да / Нет"
+      ]
+    },
+    {
+      "rule": "unfilled_choice",
+      "criterion": "CMP",
+      "message": "Не выбран вариант из шаблона («Да / Нет»)",
+      "start": 83,
+      "end": 83,
+      "matches": [
+        "Да / Нет",
+        "Да / Нет"
+      ]
+    },
+    {
+      "rule": "empty_cell",
+      "criterion": "CMP",
+      "message": "Пустое значение в таблице («—» или пустая ячейка)",
+      "start": 83,
+      "end": 83,
+      "matches": [
+        "1 из 4 ячеек"
+      ]
+    },
+    {
+      "rule": "unfilled_choice",
+      "criterion": "CMP",
+      "message": "Не выбран вариант из шаблона («Да / Нет»)",
+      "start": 84,
+      "end": 84,
+      "matches": [
+        "Да / Нет",
+        "Да / Нет"
+      ]
+    },
+    {
+      "rule": "empty_cell",
+      "criterion": "CMP",
+      "message": "Пустое значение в таблице («—» или пустая ячейка)",
+      "start": 84,
+      "end": 84,
+      "matches": [
+        "1 из 4 ячеек"
+      ]
+    },
+    {
+      "rule": "unfilled_choice",
+      "criterion": "CMP",
+      "message": "Не выбран вариант из шаблона («Да / Нет»)",
+      "start": 85,
+      "end": 85,
+      "matches": [
+        "Да / Нет",
+        "Да / Нет"
+      ]
+    },
+    {
+      "rule": "empty_cell",
+      "criterion": "CMP",
+      "message": "Пустое значение в таблице («—» или пустая ячейка)",
+      "start": 85,
+      "end": 85,
+      "matches": [
+        "1 из 4 ячеек"
+      ]
+    },
+    {
+      "rule": "empty_cell",
+      "criterion": "CMP",
+      "message": "Пустое значение в таблице («—» или пустая ячейка)",
+      "start": 91,
+      "end": 91,
+      "matches": [
+        "3 из 3 ячеек"
+      ]
+    },
+    {
+      "rule": "placeholder",
+      "criterion": "CMP",
+      "message": "Заглушка или незаполненное место",
+      "start": 108,
+      "end": 108,
+      "matches": [
+        "Prod: — "
+      ]
+    },
+    {
+      "rule": "empty_cell",
+      "criterion": "CMP",
+      "message": "Пустое значение в таблице («—» или пустая ячейка)",
+      "start": 110,
+      "end": 110,
+      "matches": [
+        "1 из 2 ячеек"
+      ]
+    },
+    {
+      "rule": "open_list",
+      "criterion": "CMP",
+      "message": "Открытый перечень («и т. д.», «и далее»)",
+      "start": 151,
+      "end": 151,
+      "matches": [
+        "и далее"
+      ]
+    },
+    {
+      "rule": "empty_cell",
+      "criterion": "CMP",
+      "message": "Пустое значение в таблице («—» или пустая ячейка)",
+      "start": 155,
+      "end": 155,
+      "matches": [
+        "1 из 5 ячеек"
+      ]
+    },
+    {
+      "rule": "empty_cell",
+      "criterion": "CMP",
+      "message": "Пустое значение в таблице («—» или пустая ячейка)",
+      "start": 158,
+      "end": 158,
+      "matches": [
+        "1 из 5 ячеек"
+      ]
+    },
+    {
+      "rule": "abbr",
+      "criterion": "S-CMH",
+      "message": "Сокращение без расшифровки в документе",
+      "start": 19,
+      "end": 19,
+      "matches": [
+        "ИС"
+      ]
+    }
+  ],
+  "uncovered_lines": [
+    3,
+    4,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    68,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    91,
+    97,
+    111,
+    112,
+    113,
+    114
+  ],
+  "warnings": []
+}

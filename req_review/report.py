@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import json
+import re
 from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass
 from datetime import datetime
 
-from .criteria import (BY_CODE, INDIVIDUAL, INDIVIDUAL_CODES, NFR_BY_KEY, NFR_CATEGORIES, NFR_STATUS_RU, SET,
+from .criteria import (BY_CODE, INDIVIDUAL, INDIVIDUAL_CODES, NFR_BY_KEY, NFR_STATUS_RU, SET,
                        SEVERITY_ICON, SEVERITY_RU, TEST_BLOCKING)
+from .clarify import PRIORITIES, PRIORITY_ICON, PRIORITY_RU, TOPIC_RU
 from .heuristics import INJECTION_RULES, injection_lines
 from .llm import LLMStats
 from .loader import Document
@@ -36,9 +38,24 @@ class RunMeta:
     effort: dict | None = None
     fast_models: list[str] | None = None
     baseline: BaselineDiff | None = None
+    answers_file: str | None = None
+    questions_file: str | None = None
 
 
 # --------------------------------------------------------------------------- #
+# Цитаты документа и ответы модели — недоверенный текст. В Markdown он не должен стать HTML
+# (скрытый комментарий, <img onerror>, <script>) или опасной ссылкой (javascript:, data:).
+# Свой HTML отчёт выводит только как якоря <a id="…"></a> — их пропускаем.
+_ANCHOR = re.compile(r'^<a id="[a-z0-9-]+"></a>$')
+_BAD_LINK = re.compile(r"\]\(\s*(javascript|vbscript|data|file):", re.I)
+
+
+def _safe(line: str) -> str:
+    if _ANCHOR.match(line):
+        return line
+    return _BAD_LINK.sub("](#", line.replace("<", "&lt;"))
+
+
 def _cell(s: str | None) -> str:
     return (s or "").replace("|", "\\|").replace("\n", " ").strip()
 
@@ -110,6 +127,10 @@ class _Renderer:
         self.score = score_document(res)
         self.out: list[str] = []
         self.reqs = {r.id: r for r in res.requirements}
+        self.q_of: dict[str, list[str]] = {}   # замечание → сводные вопросы агента уточнений
+        for q in res.questions:
+            for fid in q.finding_ids:
+                self.q_of.setdefault(fid, []).append(q.id)
         self.counted = [f for f in res.findings if f.counted]
         self.unique = [f for f in res.findings if f.unique]
         self.by_req: dict[str, list[Finding]] = defaultdict(list)
@@ -124,7 +145,7 @@ class _Renderer:
                     self.mentions[rid].append(f)
 
     def w(self, *lines: str) -> None:
-        self.out.extend(lines)
+        self.out.extend(_safe(x) for x in lines)
 
     # ------------------------------------------------------------------ main
     def render(self) -> str:
@@ -136,7 +157,9 @@ class _Renderer:
                f"**Требований:** {len(self.res.requirements)} · "
                f"**Уникальных нарушений:** {len(self.unique)} (критичных: {crit}) · "
                f"**Начинать разработку:** {VERDICT_ICON[s.dev]} {s.dev} · "
-               f"**Тестирование:** {VERDICT_ICON[s.test]} {s.test}"
+               f"**Тестирование:** {VERDICT_ICON[s.test]} {s.test} · "
+               f"**Вопросов автору:** {len(self.res.questions)} "
+               f"(блокируют разработку: {sum(q.priority == 'blocker' for q in self.res.questions)})"
                + (f" · **Контроль качества отчёта:** {gate_ok}/{len(self.res.gate)}" if self.res.gate else ""), "",
                "Отчёт сформирован агентом автоматически; ссылки «строка N» указывают на строки проверяемого "
                "документа, цитаты приведены дословно.", "")
@@ -156,7 +179,7 @@ class _Renderer:
                "[2. Нарезка требований](#2-нарезка-требований) · "
                "[3. Проверка каждого требования](#3-проверка-каждого-требования) · "
                "[4. Проверка набора требований](#4-проверка-набора-требований) · "
-               "[5. Сводка](#5-сводка) · [6. Итог](#6-итог) · "
+               "[5. Сводка](#5-сводка) · [6. Итог](#6-итог) · [Вопросы автору](#уточняющие-вопросы-к-автору-требований) · "
                "[7. Контроль качества отчёта](#7-контроль-качества-отчёта) · [Приложения](#приложения)", "")
 
     # ------------------------------------------------------------- passport
@@ -166,8 +189,10 @@ class _Renderer:
         tz = f"UTC{tz[:3]}:{tz[3:]}" if tz else ""
         size = f"{doc.pages} стр., {doc.line_count} строк текста" if doc.pages else f"{doc.line_count} строк"
         st = m.stats
-        stages = ("эвристики → нарезка ∥ проверка набора → проверка требований (пакеты по {}, до {} параллельно)"
-                  " → {}итог").format(m.batch_size, m.concurrency, "самопроверка замечаний → " if m.verify else "")
+        seg = ("нарезка по разметке (без LLM) → проверка требований ∥ проверка набора"
+               if self.res.segmentation == "rules" else "нарезка моделью ∥ проверка набора → проверка требований")
+        stages = ("эвристики → {} (пакеты по {}, до {} параллельно) → {}контроль качества → итог").format(
+            seg, m.batch_size, m.concurrency, "самопроверка замечаний → " if m.verify else "")
         used = ", ".join(f"`{k}` — {v}" for k, v in st.by_model.most_common()) or "—"
         llm_line = (f"{st.calls} (HTTP-запросов: {st.http_requests}; переключений на резервную модель: "
                     f"{st.fallbacks}; дублирующих запросов: {st.hedges}"
@@ -182,6 +207,9 @@ class _Renderer:
                f"| Дата и время прогона | {m.started.strftime('%Y-%m-%d %H:%M:%S')} {tz} |",
                f"| Модель | {_cell(m.model)}; {_cell(m.routing)} |",
                f"| Ответы получены от | {_cell(used)} |")
+        if st.replayed:
+            self.w(f"| ⚠️ Воспроизведение | ответы модели ({st.replayed}) взяты из записи прогона — см. «Команда "
+                   f"запуска»; сеть не использовалась, отчёт построен текущей версией агента |")
         fast = set(m.fast_models or [])
         analytic = [r for r in st.records if r.stage in ("check", "set", "verify", "repair") and r.ok]
         degraded = [r for r in analytic if r.model in fast]
@@ -200,6 +228,10 @@ class _Renderer:
             self.w(f"| Контроль качества отчёта | {ok} из {len(self.res.gate)} проверок PASS"
                    + (f" ({bad})" if bad else "") + f"; итераций исправления: {self.res.repair_rounds} — "
                    f"см. [раздел 7](#7-контроль-качества-отчёта) |")
+        if self.res.answers:
+            self.w(f"| Уточнения автора | учтено ответов: {len(self.res.answers)} "
+                   f"({', '.join(a.qid for a in self.res.answers[:20])}) из анкеты `{_cell(m.answers_file)}` — "
+                   f"агент проверял документ вместе с этими решениями автора |")
         if m.baseline:
             self.w(f"| Базовый прогон | `{_cell(m.baseline.file)}` от {m.baseline.started[:19].replace('T', ' ')} — "
                    f"см. [динамику](#динамика-относительно-предыдущего-прогона) |")
@@ -225,7 +257,15 @@ class _Renderer:
         uncovered = len(self.res.uncovered)
         src = ("строкам исходного файла" if self.doc.fmt in ("Markdown", "Текст")
                else "строкам текста, извлечённого из файла (с номером страницы для PDF)")
-        self.w("## 2. Нарезка требований", "",
+        if self.res.segmentation == "rules":
+            how = ("Нарезка выполнена детерминированно по разметке документа (пункты с ID, списки, строки таблиц, "
+                   "примеры под заголовком) — без LLM, поэтому при повторном прогоне ID и границы требований "
+                   "не меняются. Служебные разделы (паспорт, ревью, согласование) и вводный текст частей в нарезку "
+                   "не входят, но учитываются при проверке набора. ")
+        else:
+            how = ("Нарезку выполнила модель: документ слабо структурирован для нарезки по разметке"
+                   + (f" ({_cell(self.res.segmentation_note)})" if self.res.segmentation_note else "") + ". ")
+        self.w("## 2. Нарезка требований", "", how +
                f"Агент выделил **{len(reqs)}** требований: {with_id} — с идентификатором из документа, "
                f"{len(reqs) - with_id} — без номера в документе (им присвоены идентификаторы R-…, "
                f"исходная цитата сохранена). Номера строк соответствуют {src}. "
@@ -301,8 +341,11 @@ class _Renderer:
             self.w(f"- **{label}:** " + ", ".join(_r(x) for x in reqs))
         if f.recommendation:
             self.w(f"- **Как исправить:** {f.recommendation}")
+        qlinks = ", ".join(f"[{q}](#{q.lower()})" for q in self.q_of.get(f.id, []))
         if f.question:
-            self.w(f"- **Вопрос автору:** {f.question}")
+            self.w(f"- **Вопрос автору:** {f.question}" + (f" → в сводном списке {qlinks}" if qlinks else ""))
+        elif qlinks:
+            self.w(f"- **Вопрос автору:** см. {qlinks}")
         if f.repaired:
             self.w(f"- **Контроль качества:** {f.repaired}")
         if f.status == "confirmed":
@@ -377,7 +420,12 @@ class _Renderer:
                + ". Замечания сопоставлены по критерию, цитатам и сути, без номеров строк: после правок они сдвигаются.",
                "")
         if b.same_document:
-            self.w("> Документ не менялся (тот же SHA-256): различия отражают разброс модели, а не правки текста.", "")
+            if self.res.answers:
+                self.w(f"> Документ не менялся (тот же SHA-256): различия отражают учтённые ответы автора "
+                       f"({len(self.res.answers)}) и разброс модели, а не правки текста.", "")
+            else:
+                self.w("> Документ не менялся (тот же SHA-256): различия отражают разброс модели, а не правки "
+                       "текста.", "")
         self.w("| Изменение | Количество |", "| :--- | ---: |",
                f"| ✅ Устранено (было в прошлом прогоне, сейчас не найдено) | {len(b.fixed)} |",
                f"| ⏳ Осталось | {len(b.remaining)} |",
@@ -465,20 +513,44 @@ class _Renderer:
             ids = fx.get("finding_ids") or []
             self.w(f"{i}. {fx['action']}" + (f" — закрывает {', '.join(_d(x) for x in ids)}" if ids else ""))
         self.w("")
-        qs = sorted([f for f in self.unique if f.question and f.severity in ("critical", "major")],
-                    key=lambda f: (SEV_ORDER[f.severity], f.id))
-        self.w("### Вопросы к автору требований", "")
+        self.questions()
+
+    def questions(self) -> None:
+        qs = self.res.questions
+        self.w("### Уточняющие вопросы к автору требований", "")
+        if self.res.answers:
+            self.w("Учтены ответы автора: " + "; ".join(f"**{a.qid}** — {_cell(a.answer[:160])}"
+                                                      for a in self.res.answers[:15]) + ".", "")
         if not qs:
             self.w("Открытых вопросов нет.", "")
             return
-        self.w("Ответы на эти вопросы устраняют критичные и существенные дефекты; удобно разобрать их на "
-               "встрече с владельцем требований.", "")
-        for i, f in enumerate(qs[:30], 1):
-            where = ", ".join(_r(x) for x in f.requirements[:3]) or "набор"
-            self.w(f"{i}. {SEVERITY_ICON[f.severity]} {f.question} — {where}, {_d(f.id)}")
-        if len(qs) > 30:
-            self.w(f"- … и ещё {len(qs) - 30} — см. замечания в разделах 3 и 4")
-        self.w("")
+        by_p = Counter(q.priority for q in qs)
+        agent = sum(q.source == "agent" for q in qs)
+        self.w(f"Агент уточнений свёл замечания в **{len(qs)}** вопросов: один вопрос — одно решение, которое "
+               f"может принять только автор требований. Блокируют разработку: {by_p['blocker']}, блокируют "
+               f"проектирование тестов: {by_p['test']}, уточнения: {by_p['clarify']}. У вопроса есть варианты "
+               f"ответа и предложение агента на случай, если автор согласится с ним."
+               + (f" Вопросов из черновиков замечаний: {len(qs) - agent}." if agent < len(qs) else ""), "")
+        if self.meta.questions_file:
+            self.w(f"Анкета для автора — `{_cell(self.meta.questions_file)}`: впишите ответы и запустите проверку "
+                   f"повторно с `--answers`, агент учтёт решения и покажет, какие дефекты закрыты.", "")
+        for prio in PRIORITIES:
+            group = [q for q in qs if q.priority == prio]
+            if not group:
+                continue
+            self.w(f"#### {PRIORITY_ICON[prio]} {PRIORITY_RU[prio].capitalize()}", "")
+            for q in group:
+                self.w(f'<a id="{q.id.lower()}"></a>', f"**{q.id}.** {q.question} *({TOPIC_RU[q.topic]})*", "")
+                if q.options:
+                    self.w("- Варианты: " + "; ".join(f"{chr(0x410 + i)}) {_cell(o)}" for i, o in enumerate(q.options)))
+                if q.default:
+                    self.w(f"- Предложение агента: {_cell(q.default)}")
+                if q.why:
+                    self.w(f"- Без ответа: {_cell(q.why)}")
+                links = [_d(x) for x in q.finding_ids] + [_r(x) for x in q.requirement_ids]
+                if links:
+                    self.w(f"- Закрывает: {', '.join(links)}")
+                self.w("")
 
     # --------------------------------------------------------- quality gate
     def gate(self) -> None:
@@ -564,9 +636,9 @@ class _Renderer:
         st = self.meta.stats
         total = (self.meta.finished - self.meta.started).total_seconds()
         self.w("### Приложение Е. Профиль прогона", "",
-               "Этапы идут параллельно, где это позволяют зависимости: проверка набора стартует одновременно с "
-               "нарезкой, пакеты требований и кластеры самопроверки обрабатываются параллельно. Время — от "
-               "начала прогона.", "",
+               "Этапы идут параллельно, где это позволяют зависимости: проверка набора стартует сразу, "
+               "одновременно с нарезкой и проверкой требований; пакеты требований и кластеры самопроверки "
+               "обрабатываются параллельно. Время — от начала прогона.", "",
                "| Этап | Начало, с | Конец, с | Длительность, с | Вызовов LLM | Сумма времени вызовов, с |",
                "| :--- | ---: | ---: | ---: | ---: | ---: |")
         from .pipeline import STAGE_RU
@@ -611,7 +683,8 @@ def to_json(doc: Document, res: ReviewResult, meta: RunMeta) -> str:
             "duration_s": round((meta.finished - meta.started).total_seconds(), 1), "model": meta.model,
             "routing": meta.routing, "agent_version": meta.agent_version, "command": meta.command, "llm": llm,
             "batch_size": meta.batch_size, "concurrency": meta.concurrency, "effort": meta.effort,
-            "self_verification": meta.verify,
+            "self_verification": meta.verify, "segmentation": res.segmentation,
+            "segmentation_note": res.segmentation_note,
         },
         "profile": {
             "stages": [asdict(t) for t in res.timings],
@@ -624,6 +697,8 @@ def to_json(doc: Document, res: ReviewResult, meta: RunMeta) -> str:
         "nfr_coverage": [asdict(c) for c in res.nfr_coverage],
         "assessment_score": asdict(score_document(res)),
         "verdict": asdict(res.synthesis),
+        "questions": [asdict(q) for q in res.questions],
+        "answers": [asdict(a) for a in res.answers],
         "quality_gate": {"checks": [asdict(g) for g in res.gate], "repair_rounds": res.repair_rounds},
         "baseline_comparison": asdict(meta.baseline) if meta.baseline else None,
         "heuristic_signals": [asdict(s) for s in res.signals],

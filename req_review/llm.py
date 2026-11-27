@@ -60,6 +60,7 @@ class CallRecord:
     attempts: int = 0
     hedged: int = 0
     disk_cache: bool = False
+    replayed: bool = False
     ok: bool = False
 
 
@@ -75,6 +76,7 @@ class LLMStats:
     output_tokens: int = 0
     thinking_tokens: int = 0
     disk_cache_hits: int = 0
+    replayed: int = 0
     seconds: float = 0.0
     by_model: Counter = field(default_factory=Counter)
     records: list[CallRecord] = field(default_factory=list)
@@ -96,7 +98,7 @@ def parse_json(text: str) -> dict:
     except json.JSONDecodeError:
         a, b = t.find("{"), t.rfind("}")
         if a < 0 or b <= a:
-            raise ValueError("в ответе нет JSON-объекта")
+            raise ValueError("в ответе нет JSON-объекта") from None
         data = json.loads(t[a:b + 1])
     if isinstance(data, list):
         data = {"items": data}
@@ -107,9 +109,12 @@ def parse_json(text: str) -> dict:
 
 class LLMClient:
     def __init__(self, settings: Settings, trace_dir: str | Path | None = None,
-                 cache_dir: str | Path | None = None):
+                 cache_dir: str | Path | None = None, replay_dir: str | Path | None = None):
         self.s = settings
         self.stats = LLMStats()
+        self.replay_dir = Path(replay_dir) if replay_dir else None
+        if self.replay_dir and not self.replay_dir.is_dir():
+            raise LLMError(f"Папка записи прогона не найдена: {self.replay_dir}")
         self.trace_dir = Path(trace_dir) if trace_dir else None
         self.cache_dir = Path(cache_dir) if cache_dir else None
         for d in (self.trace_dir, self.cache_dir):
@@ -154,8 +159,13 @@ class LLMClient:
         stage = tag.split("_", 1)[0]
         rec = CallRecord(tag=tag, stage=stage, started=time.time())
         with self._lock:
+            if self.s.max_calls and self.stats.calls >= self.s.max_calls:
+                # предохранитель от «сжигания» квоты и денег: дальше — без модели
+                raise LLMError(f"исчерпана квота прогона: --max-calls {self.s.max_calls}")
             self.stats.calls += 1
             self.stats.records.append(rec)
+        if self.replay_dir:
+            return self._replay(tag, rec)
         chain = self.s.chain(fast)
         # для аналитических этапов быстрые модели — только последний резерв
         reserve = set() if fast else set(self.s.fast_models) - {self.s.model, *self.s.fallback_models}
@@ -190,6 +200,27 @@ class LLMClient:
             rec.seconds = time.time() - rec.started
             with self._lock:
                 self.stats.seconds += rec.seconds
+
+    def _replay(self, tag: str, rec: CallRecord) -> dict:
+        """Ответ из записи прогона (--trace) вместо обращения к модели: офлайн-демо и перестройка отчёта
+        новой версией агента на тех же ответах модели."""
+        safe = re.sub(r"[^A-Za-z0-9_-]+", "_", tag)
+        files = sorted(self.replay_dir.glob(f"{safe}-*.json"), key=lambda p: int(p.stem.rsplit("-", 1)[1]))
+        if not files:
+            raise LLMError(f"В записи прогона {self.replay_dir} нет ответа на запрос {tag}: запись сделана "
+                           f"другой версией агента или с другими параметрами")
+        item = json.loads(files[-1].read_text(encoding="utf-8"))
+        try:
+            data = parse_json(item.get("response", ""))
+        except ValueError as e:
+            raise LLMError(f"Ответ {tag} в записи прогона не является JSON: {e}") from e
+        rec.model, rec.ok, rec.replayed = item.get("model") or "запись", True, True
+        self._usage(rec, inp=item.get("input_tokens", 0), out=item.get("output_tokens", 0),
+                    cached=item.get("cached_tokens", 0), thinking=item.get("thinking_tokens", 0))
+        with self._lock:
+            self.stats.replayed += 1
+            self.stats.by_model[rec.model] += 1
+        return data
 
     def list_models(self) -> list[str]:
         s = self.s
@@ -244,6 +275,13 @@ class LLMClient:
             futures: dict = {}
             idx = 0
 
+            def next_alive() -> bool:
+                # модель могла выбыть уже по ходу запроса (квота, общая с другим псевдонимом)
+                nonlocal idx
+                while idx < len(order) and order[idx] in self._dead:
+                    idx += 1
+                return idx < len(order)
+
             def launch() -> None:
                 nonlocal idx
                 m = order[idx]
@@ -257,7 +295,7 @@ class LLMClient:
             while futures:
                 # дублируем только на модель того же уровня: медленный, но сильный ответ лучше
                 # быстрого ответа облегчённой модели; резерв включается лишь после ошибок
-                can_hedge = idx < len(order) and self.s.hedge_after > 0 and order[idx] not in reserve
+                can_hedge = self.s.hedge_after > 0 and next_alive() and order[idx] not in reserve
                 done, _ = wait(futures, timeout=self.s.hedge_after if can_hedge else None,
                                return_when=FIRST_COMPLETED)
                 if not done:
@@ -277,7 +315,7 @@ class LLMClient:
                     except Exception as e:  # _Transient и неожиданные ошибки разбора ответа
                         last = f"{m}: {e}"
                         self._mark_fail(m, getattr(e, "delay", None))
-                        if not futures and idx < len(order):
+                        if not futures and next_alive():
                             _log(f"    [{rec.tag}] {m}: {e} → пробую {order[idx]}")
                             launch()
                         continue
@@ -322,14 +360,18 @@ class LLMClient:
             return getattr(self, f"_parse_{self.s.provider}")(data, rec)
         if r.status_code in RETRY_STATUS:
             if self._daily_quota(r):
-                self._dead.add(model)
-                raise _Transient("исчерпана дневная квота модели")
+                # псевдонимы делят квоту (gemini-3.5-flash расходует квоту gemini-3.6-flash): сервер называет
+                # модель квоты — исключаем и её, чтобы не тратить попытку на другой псевдоним
+                owner = re.search(r"model:\s*([\w.\-]+)", r.text)
+                self._dead.update({model, owner.group(1)} if owner else {model})
+                raise _Transient("исчерпана дневная квота модели"
+                                 + (f" (квота {owner.group(1)})" if owner and owner.group(1) != model else ""))
             raise _Transient(f"HTTP {r.status_code}", self._retry_delay(r))
         msg = self._explain(r, model)
         low = msg.lower()
         if r.status_code == 404:
             self._dead.add(model)
-            raise _Transient(f"модель недоступна (HTTP 404)")
+            raise _Transient("модель недоступна (HTTP 404)")
         if r.status_code == 400:
             if sch is not None and re.search(r"schema|response_?mime|json_?schema|response_format", low):
                 self._no_schema.add(model)

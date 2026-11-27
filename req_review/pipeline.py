@@ -2,10 +2,12 @@
 
 Граф этапов (стрелка — зависимость, «∥» — выполняется параллельно):
 
-    эвристики (локально)
-    ├── нарезка: части документа ∥                    ─┐
-    │       └── проверка требований: пакеты ∥          ├── самопроверка: кластеры ∥ ── итог
-    └── проверка набора (стартует сразу, ∥ нарезке)  ─┘
+    эвристики + нарезка по разметке (локально, мс)
+    ├── проверка требований: пакеты ∥                 ─┐
+    └── проверка набора (стартует сразу)              ─┴── самопроверка: кластеры ∥ ── контроль ── итог
+
+Нарезка по разметке документа (segment.py) детерминирована и не тратит запросов. Если документ
+слабо структурирован, требования выделяет модель (части документа ∥, параллельно проверке набора).
 
 Все запросы начинаются с одинакового префикса «системный промпт + документ», поэтому
 провайдеры с кэшированием префикса обрабатывают документ один раз.
@@ -20,7 +22,8 @@ import time
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from dataclasses import dataclass, field
 
-from . import heuristics, prompts, schemas
+from . import clarify, heuristics, prompts, schemas, segment
+from .clarify import Answer, Question
 from .criteria import (BY_CODE, INDIVIDUAL_CODES, NFR_BY_KEY, NFR_KEYS, SET_CODES, TEST_BLOCKING,
                        apply_severity_policy, normalize_criterion, normalize_severity)
 from .heuristics import INJECTION_RULES, Signal
@@ -40,15 +43,27 @@ GROUNDED = {"exact", "fuzzy", "lines"}  # цитата найдена в док�
 
 # уровень «размышлений» модели по этапам: None — значение модели по умолчанию
 DEFAULT_EFFORT = {"extract": "low", "set": None, "check": None, "verify": "low", "repair": "low",
-                  "synthesis": "low"}
+                  "synthesis": "low", "clarify": None}
 FAST_EFFORT = {"extract": "minimal", "set": "low", "check": "low", "verify": "minimal", "repair": "minimal",
-               "synthesis": "minimal"}
+               "synthesis": "minimal", "clarify": "low"}
 
 FAST_STAGES = {"extract", "synthesis"}  # механические этапы — на быстрые модели цепочки
-ANALYTIC_STAGES = ("check", "set", "verify", "repair")
+ANALYTIC_STAGES = ("check", "set", "verify", "repair", "clarify")
+# критерий набора с оценкой «нарушение», но без замечания: замечание строится из комментария модели,
+# цитату для него добывает цикл контроля качества (или снимает замечание без опоры в тексте)
+SET_BACKFILL = {
+    "S-CMP": ("major", "Дополнить документ недостающими сценариями, разделами и данными, перечисленными выше."),
+    "S-CNS": ("major", "Согласовать противоречащие места документа и оставить одну формулировку."),
+    "S-FEA": ("major", "Пересмотреть требования, которые нельзя реализовать в заданных ограничениях."),
+    "S-VAL": ("major", "Добавить критерии приёмки, по которым можно подтвердить выполнение требований."),
+    "S-CMH": ("minor", "Устранить неоднозначные термины и сокращения: дать определения или глоссарий."),
+    "S-RNK": ("minor", "Указать приоритет и стабильность для каждого требования."),
+    "S-MOD": ("minor", "Устранить дублирование и вести версии документа, чтобы изменения вносились в одном месте."),
+    "S-TRC": ("minor", "Связать требования с целями и критериями приёмки уникальными идентификаторами."),
+}
 STAGE_RU = {"heuristics": "Эвристики", "extract": "Нарезка", "set": "Проверка набора",
             "check": "Проверка требований", "verify": "Самопроверка", "repair": "Контроль качества",
-            "synthesis": "Итог"}
+            "synthesis": "Итог", "clarify": "Уточняющие вопросы"}
 
 
 @dataclass
@@ -62,6 +77,7 @@ class Requirement:
     summary: str
     kind: str
     match: str
+    auto_summary: bool = False  # формулировка собрана из текста — модель может дать более краткую
 
 
 @dataclass
@@ -171,6 +187,10 @@ class ReviewResult:
     nfr_coverage: list[NfrCoverage] = field(default_factory=list)
     gate: list[GateCheck] = field(default_factory=list)
     repair_rounds: int = 0
+    segmentation: str = "llm"      # rules — по разметке документа, llm — моделью
+    segmentation_note: str = ""
+    questions: list[Question] = field(default_factory=list)   # вопросы агента уточнений
+    answers: list[Answer] = field(default_factory=list)       # учтённые ответы автора (--answers)
 
 
 # --------------------------------------------------------------------------- #
@@ -237,9 +257,31 @@ def _did(v) -> str | None:
     return f"D-{int(m.group(1)):03d}" if m else None
 
 
+def estimate_calls(doc: Document, batch_size: int = 7, verify: bool = True,
+                   segmentation: str = "auto") -> tuple[int, int]:
+    """Оценка числа запросов к модели до прогона: (запросов, требований). Нарезка по разметке — точная,
+    при нарезке моделью число требований оценивается по числу содержательных строк."""
+    segs = segment.segment(doc)[0] if segmentation != "llm" else None
+    if segs:
+        n, extract = len(segs), 0
+    else:
+        n = max(1, sum(1 for ln in doc.lines if ln.text.strip() and not ln.is_heading) // 2)
+        extract = len(Reviewer._extract_ranges(doc))
+    checks = math.ceil(n / max(1, batch_size))
+    verify_calls = math.ceil(0.8 * n / VERIFY_PER_CALL) if verify else 0
+    return extract + checks + 1 + verify_calls + 3, n  # + набор; + исправление, уточнения, итог
+
+
 class Reviewer:
     def __init__(self, llm: LLMClient, batch_size: int = 7, verify: bool = True, concurrency: int = 4,
-                 effort: dict | None = None, log=_log):
+                 effort: dict | None = None, log=_log, segmentation: str = "auto",
+                 answers: list[Answer] | None = None):
+        if segmentation not in ("auto", "rules", "llm"):
+            raise ValueError(f"segmentation: auto | rules | llm, получено {segmentation!r}")
+        self.segmentation = segmentation
+        self.answers = list(answers or [])
+        self.segmented_by = "llm"
+        self.segmentation_note = ""
         self.llm = llm
         self.batch_size = max(1, batch_size)
         self.verify = verify
@@ -273,10 +315,11 @@ class Reviewer:
 
     def _doc_block(self, doc: Document, start: int = 1, end: int | None = None) -> str:
         """Весь документ (общий префикс для кэша) или окно вокруг фрагмента для очень больших документов."""
+        extra = ("\n\n" + prompts.answers_block(self.answers)) if self.answers else ""
         if sum(len(ln.text) for ln in doc.lines) <= MAX_FULL_CONTEXT:
-            return prompts.document_block(doc.title, doc.numbered())
+            return prompts.document_block(doc.title, doc.numbered()) + extra
         a, b = max(1, start - 150), min(doc.line_count, (end or start) + 150)
-        return prompts.document_block(doc.title, doc.numbered(a, b), a, b)
+        return prompts.document_block(doc.title, doc.numbered(a, b), a, b) + extra
 
     def _catalog(self, doc: Document, reqs: list[Requirement]) -> str:
         return "\n".join(f"{r.id} | {r.doc_id or '—'} | {doc.ref(r.start, r.end, section=False)} | {r.summary}"
@@ -288,18 +331,24 @@ class Reviewer:
     # ------------------------------------------------------------------- run
     def run(self, doc: Document) -> ReviewResult:
         self._t0 = time.time()
+        for note in doc.notes:
+            self._warn(note)
         signals = self._timed("heuristics", heuristics.scan, doc)
         inj = heuristics.injection_lines(signals)
-        self.system = prompts.system_prompt(inj)  # защита ввода: явное предупреждение модели о строках
+        flagged = [a.qid for a in self.answers if heuristics.suspicious_text(f"{a.question} {a.answer}")]
+        if flagged:
+            self._warn(f"В ответах автора {', '.join(flagged)} найден текст, обращённый к ИИ-модели, или скрытый "
+                       f"текст — обработан как данные")
+        self.system = prompts.system_prompt(inj, flagged)  # защита ввода: явное предупреждение модели
         self.log(f"[1/6] Эвристики: сигналов {len(signals)}"
                  + (f"; подозрение на prompt-инъекцию/скрытый текст в строках {inj[:10]}" if inj else ""))
         pool = ThreadPoolExecutor(max_workers=self.concurrency, thread_name_prefix="llm")
         try:
             # проверка набора не зависит от нарезки — стартует сразу и идёт параллельно
             set_future = pool.submit(self._timed, "set", self.check_set, doc, signals)
-            self.log("[2/6] Нарезка требований ∥ проверка набора…")
-            reqs = self._timed("extract", self.extract, doc, pool)
-            self.log(f"      выделено требований: {len(reqs)}")
+            reqs = self._timed("extract", self.split, doc, pool)
+            self.log(f"[2/6] Нарезка ({'по разметке, без LLM' if self.segmented_by == 'rules' else 'моделью'}): "
+                     f"требований {len(reqs)}")
 
             self.log(f"[3/6] Проверка требований: {math.ceil(len(reqs) / self.batch_size)} пакетов, "
                      f"до {self.concurrency} параллельно…")
@@ -341,18 +390,50 @@ class Reviewer:
             if not any(f.counted for f in findings if f.id in rr.findings):
                 rr.rewrite = None
 
-        self.log("[6/6] Итог и приоритеты…")
-        synthesis = self._timed("synthesis", self.synthesize, doc, reqs, findings, set_verdicts)
-        gate = self.quality_gate(reqs, results, findings, set_verdicts, nfr, signals)
+        self.log("[6/6] Итог ∥ агент уточнений…")
+        with ThreadPoolExecutor(max_workers=2, thread_name_prefix="final") as fin:
+            syn_f = fin.submit(self._timed, "synthesis", self.synthesize, doc, reqs, findings, set_verdicts)
+            q_f = fin.submit(self._timed, "clarify", self.clarify_questions, doc, reqs, findings, nfr)
+            synthesis, questions = syn_f.result(), q_f.result()
+        blockers = sum(q.priority == "blocker" for q in questions)
+        self.log(f"      вопросов автору: {len(questions)} (блокируют разработку: {blockers})")
+        gate = self.quality_gate(reqs, results, findings, set_verdicts, nfr, signals, questions)
         failed = [g for g in gate if g.status != "PASS"]
         self.log(f"      контроль качества: {len(gate) - len(failed)}/{len(gate)} PASS"
                  + (f"; внимание: {', '.join(g.code for g in failed)}" if failed else ""))
         return ReviewResult(reqs, results, findings, set_verdicts, synthesis, signals,
                             self._uncovered(doc, reqs), self.warnings, self.verify and bool(findings),
                             sorted(self.timings, key=lambda t: t.start), self._t0,
-                            nfr_coverage=nfr, gate=gate, repair_rounds=self._repair_rounds)
+                            nfr_coverage=nfr, gate=gate, repair_rounds=self._repair_rounds,
+                            segmentation=self.segmented_by, segmentation_note=self.segmentation_note,
+                            questions=questions, answers=self.answers)
 
     # --------------------------------------------------------------- extract
+    def split(self, doc: Document, pool: ThreadPoolExecutor) -> list[Requirement]:
+        """Нарезка: по разметке документа (детерминированно), иначе — моделью."""
+        if self.segmentation != "llm":
+            segs, note = segment.segment(doc)
+            self.segmentation_note = note
+            if segs:
+                reqs = [Requirement(id="", doc_id=s.doc_id, section=s.section, start=s.start, end=s.end,
+                                    quote=s.quote, summary=s.summary, kind=s.kind, match="exact",
+                                    auto_summary=True) for s in segs]
+                self.segmented_by = "rules"
+                self._assign_ids(reqs)
+                return reqs
+            if self.segmentation == "rules":
+                self._warn(f"Нарезка по разметке невозможна ({note}) — требования выделила модель")
+            self.log(f"      нарезка по разметке не подходит: {note}; режет модель…")
+        self.segmented_by = "llm"
+        return self.extract(doc, pool)
+
+    def _assign_ids(self, reqs: list[Requirement]) -> None:
+        width = 2 if len(reqs) < 100 else 3
+        self._rid = {}
+        for i, r in enumerate(reqs, 1):
+            r.id = f"R-{i:0{width}d}"
+            self._rid[i] = r.id
+
     @staticmethod
     def _extract_ranges(doc: Document) -> list[tuple[int, int]]:
         """Делит документ на части по заголовкам (~EXTRACT_LINES_PER_PART содержательных строк)."""
@@ -438,11 +519,7 @@ class Reviewer:
                     r.quote = full[:800]
             elif r.match == "fuzzy":
                 r.quote = clean_inline(" ".join(doc.line(i).text for i in range(r.start, r.end + 1)))[:800]
-        width = 2 if len(reqs) < 100 else 3
-        self._rid = {}
-        for i, r in enumerate(reqs, 1):
-            r.id = f"R-{i:0{width}d}"
-            self._rid[i] = r.id
+        self._assign_ids(reqs)
         return reqs
 
     # -------------------------------------------------------------- evidence
@@ -582,6 +659,9 @@ class Reviewer:
             fs.append(f)
             if f.criterion in na:
                 na.remove(f.criterion)
+        short = _opt(it.get("summary"), 160)
+        if r.auto_summary and short:
+            r.summary = short
         rewrite = _str(it.get("rewrite"), 2000) or None
         if rewrite and rewrite.lower() in ("null", "none", "нет"):
             rewrite = None
@@ -639,7 +719,47 @@ class Reviewer:
                     rids += [r.id for r in reqs if r.start <= e.end and r.end >= e.start]
             f.requirements = list(dict.fromkeys(rids))[:8]
             findings.append(f)
+        backed = {f.criterion for f in findings}
+        for v in set_verdicts:
+            if v.status != "issue" or v.criterion in backed or len(v.comment) < 15:
+                continue
+            sev, rec = SET_BACKFILL.get(v.criterion, ("minor", "Устранить нарушение, описанное выше."))
+            first = re.split(r"(?<=[.!?])\s", v.comment, maxsplit=1)[0]
+            findings.append(Finding(
+                id="", scope="set", requirements=[], criterion=v.criterion, severity=sev,
+                title=_str(f"{BY_CODE[v.criterion].name}: {first}", 160), description=v.comment, evidence=[],
+                recommendation=rec, repaired="замечание построено из оценки критерия набора"))
+        nfr_finding = self._nfr_gap_finding(nfr_list, findings)
+        if nfr_finding:
+            findings.append(nfr_finding)
         return set_verdicts, findings, nfr_list
+
+    @staticmethod
+    def _nfr_gap_finding(nfr: list[NfrCoverage], findings: list[Finding]) -> Finding | None:
+        """Пробелы матрицы НФТ должны попасть в список нарушений: одно сводное замечание S-CMP,
+        если модель не сделала замечания о НФТ сама. Цитаты — из матрицы (уже найдены в документе)."""
+        gaps = [c for c in nfr if c.status in ("missing", "partial")]
+        if not gaps:
+            return None
+        about_nfr = re.compile(r"нефункциональн|нфт|доступност|производительност|надёжност|надежност|"
+                               r"безопасност|нагрузк|отказоустойч|sla", re.I)
+        if any(f.scope == "set" and about_nfr.search(f.title + " " + f.description) for f in findings):
+            return None
+        core = {"performance", "reliability", "security"}
+        names = [NFR_BY_KEY[c.category].name for c in gaps]
+        evidence = [e for c in gaps for e in c.evidence if e.match in GROUNDED][:4]
+        return Finding(
+            id="", scope="set", requirements=[], criterion="S-CMP",
+            severity="major" if any(c.category in core for c in gaps) else "minor",
+            title=_str("Неполные нефункциональные требования: " + ", ".join(n.lower() for n in names[:4])
+                       + (" и др." if len(names) > 4 else ""), 160),
+            description=_str("; ".join(f"{NFR_BY_KEY[c.category].name} — "
+                                       f"{'не описано' if c.status == 'missing' else 'частично'}: {c.comment}"
+                                       for c in gaps), 1500),
+            evidence=evidence,
+            recommendation="Добавить измеримые нефункциональные требования по категориям: "
+                           + ", ".join(n.lower() for n in names) + " (значения и способ проверки задаёт автор).",
+            repaired="замечание построено из матрицы покрытия НФТ")
 
     # ---------------------------------------------------------------- repair
     def repair_report(self, doc: Document, reqs: list[Requirement], results: dict[str, ReqResult],
@@ -686,12 +806,12 @@ class Reviewer:
                 if item.get("drop") is True:
                     f.status, f.duplicate_of = "rejected", None
                     f.verify_note = "снято контролем качества: " + (_str(item.get("reason"), 300) or "нет опоры в тексте")
-                    f.repaired = "снято: дефект не привязан к тексту документа"
+                    f.repaired = "; ".join(filter(None, [f.repaired, "снято: дефект не привязан к тексту документа"]))
                     continue
                 ev = [e for e in self._evidence(doc, item.get("evidence"), None) if e.match in GROUNDED]
                 if ev:
                     f.evidence = ev + [e for e in f.evidence if e.match == "requirement"]
-                    f.repaired = "цитата уточнена контролем качества"
+                    f.repaired = "; ".join(filter(None, [f.repaired, "цитата добавлена контролем качества"]))
             no_rw_ids = {rr.req_id for rr in no_rewrite}
             for item in data.get("rewrites") or []:
                 if not isinstance(item, dict):
@@ -704,7 +824,8 @@ class Reviewer:
 
     # ----------------------------------------------------------- quality gate
     def quality_gate(self, reqs: list[Requirement], results: dict[str, ReqResult], findings: list[Finding],
-                     set_verdicts: list[SetVerdict], nfr: list[NfrCoverage], signals: list[Signal]) -> list[GateCheck]:
+                     set_verdicts: list[SetVerdict], nfr: list[NfrCoverage], signals: list[Signal],
+                     questions: list[Question] | None = None) -> list[GateCheck]:
         """Детерминированный контроль отчёта по требованиям ТЗ и собственным контрактам агента."""
         def st(ok: bool, soft: bool = False) -> str:
             return "PASS" if ok else ("WARN" if soft else "FAIL")
@@ -744,10 +865,18 @@ class Reviewer:
                                f"без вердикта: {len(unver)} из {len(counted)}"))
         else:
             g.append(GateCheck("G7", "Все нарушения прошли самопроверку", "WARN", "самопроверка отключена (--no-verify)"))
-        q_need = [f for f in counted if f.unique and f.severity in ("critical", "major")]
-        q_have = [f for f in q_need if f.question]
-        g.append(GateCheck("G8", "К критичным и существенным нарушениям сформулированы вопросы автору",
-                           st(len(q_have) == len(q_need), soft=True), f"{len(q_have)} из {len(q_need)}"))
+        questions = questions or []
+        in_q = {x for q in questions for x in q.finding_ids}
+        crit_need = [f for f in counted if f.unique and f.severity == "critical"]
+        major_need = [f for f in counted if f.unique and f.severity == "major"]
+        crit_have = [f for f in crit_need if f.id in in_q]
+        major_have = [f for f in major_need if f.id in in_q or f.question]
+        g.append(GateCheck("G8", "Уточняющие вопросы к автору покрывают критичные и существенные нарушения",
+                           st(len(crit_have) == len(crit_need) and len(major_have) == len(major_need), soft=True),
+                           f"вопросов: {len(questions)} (блокируют разработку: "
+                           f"{sum(q.priority == 'blocker' for q in questions)}); критичных покрыто "
+                           f"{len(crit_have)} из {len(crit_need)}, существенных — {len(major_have)} из "
+                           f"{len(major_need)}"))
         fast = set(getattr(getattr(self.llm, "s", None), "fast_models", None) or [])
         recs = [r for r in getattr(self.llm.stats, "records", []) if r.stage in ANALYTIC_STAGES and r.ok]
         lite = [r for r in recs if r.model in fast]
@@ -924,6 +1053,30 @@ class Reviewer:
                              f"Критичных дефектов: {len(crit)}, существенных: {len(major)}.",
                              f"Критичных дефектов, мешающих проектированию тестов: "
                              f"{sum(f.criterion in TEST_BLOCKING for f in crit)}.", fixes, "rule")
+
+    # --------------------------------------------------------------- clarify
+    def clarify_questions(self, doc: Document, reqs: list[Requirement], findings: list[Finding],
+                          nfr: list[NfrCoverage]) -> list[Question]:
+        """Агент уточнений: сводный список вопросов к автору (см. clarify.py)."""
+        unique = [f for f in findings if f.unique]
+        gaps = [c for c in nfr if c.status in ("missing", "partial")]
+        if not unique and not gaps:
+            return []
+        rank = {"critical": 0, "major": 1, "minor": 2}
+        top = sorted(unique, key=lambda f: (rank.get(f.severity, 3), f.id))[:60]
+        f_txt = "\n".join(
+            f"- {f.id} | {f.severity} | {f.criterion} | {', '.join(f.requirements) or 'набор'} | {f.title}. "
+            f"{f.description[:220]}" + (f" | черновик вопроса: {f.question}" if f.question else "") for f in top)
+        n_txt = "\n".join(f"- {NFR_BY_KEY[c.category].name}: {'не описано' if c.status == 'missing' else 'частично'}"
+                          f" — {c.comment[:200]}" for c in gaps)
+        prompt = prompts.clarify_prompt(self._doc_block(doc), self._catalog(doc, reqs), f_txt, n_txt,
+                                        clarify.MAX_QUESTIONS)
+        try:
+            data = self._ask(prompt, "clarify", "clarify", schemas.CLARIFY)
+        except LLMError as e:
+            self._warn(f"Уточняющие вопросы собраны из замечаний (агент уточнений недоступен: {str(e)[:150]})")
+            return clarify.from_findings(unique)
+        return clarify.build(data, unique, {r.id for r in reqs}) or clarify.from_findings(unique)
 
     # -------------------------------------------------------------- coverage
     @staticmethod

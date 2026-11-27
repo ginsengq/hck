@@ -7,6 +7,8 @@
 * балл раздела = средний балл его требований;
 * балл документа = средний балл требований − штраф за замечания к набору
   (10 за критичное, 5 за существенное, 2 за незначительное, суммарно не больше 40);
+* критичный дефект ограничивает оценку сверху: раздел или документ с критичным дефектом получает
+  не больше 69 (D) — средний балл не должен прятать блокер разработки;
 * буква: A ≥ 90, B ≥ 80, C ≥ 70, D ≥ 60, иначе F.
 """
 from __future__ import annotations
@@ -21,10 +23,11 @@ REQ_PENALTY = {"critical": 40, "major": 15, "minor": 5}
 REQ_CAP = {"critical": 1, "major": 2, "minor": 2}
 SET_PENALTY = {"critical": 10, "major": 5, "minor": 2}
 SET_PENALTY_CAP = 40
+CRITICAL_CEILING = 69  # с критичным дефектом — не выше D
 FORMULA = ("балл требования = 100 − 40 за критичное (максимум одно) − 15 за каждое существенное (максимум два) − "
            "5 за каждое незначительное (максимум два); балл раздела — средний балл его требований; балл документа — "
-           "средний балл требований минус штраф за замечания к набору (10/5/2, не больше 40); "
-           "A ≥ 90, B ≥ 80, C ≥ 70, D ≥ 60, иначе F")
+           "средний балл требований минус штраф за замечания к набору (10/5/2, не больше 40); раздел или документ "
+           "с критичным дефектом — не выше 69; A ≥ 90, B ≥ 80, C ≥ 70, D ≥ 60, иначе F")
 
 
 def grade(score: float) -> str:
@@ -87,11 +90,15 @@ def score_document(res) -> DocScore:
     set_pen = min(SET_PENALTY_CAP, sum(SET_PENALTY[f.severity] for f in res.findings
                                        if f.unique and f.scope == "set"))
     total = max(0, round(avg - set_pen))
+    if any(f.unique and f.severity == "critical" for f in res.findings):
+        total = min(total, CRITICAL_CEILING)
     sections = []
     for name, reqs in _section_groups(checked).items():
         vals = [scores[r.id] for r in reqs]
         sev = Counter(s for r in reqs for s in by_req[r.id])
         s = round(sum(vals) / len(vals)) if vals else 0
+        if sev.get("critical"):
+            s = min(s, CRITICAL_CEILING)
         sections.append(SectionScore(name, len(reqs), sum(1 for r in reqs if by_req[r.id]),
                                      {k: sev.get(k, 0) for k in ("critical", "major", "minor")}, s, grade(s)))
     return DocScore(total, grade(total), round(avg, 1), set_pen, sections)
@@ -135,7 +142,7 @@ def compare(res, doc_sha256: str, prev: dict, prev_file: str) -> BaselineDiff:
             if score >= MATCH_THRESHOLD:
                 pairs.append((score, i, j))
     used_p, used_c, remaining = set(), set(), []
-    for score, i, j in sorted(pairs, reverse=True):
+    for _score, i, j in sorted(pairs, reverse=True):
         if i in used_p or j in used_c:
             continue
         used_p.add(i)

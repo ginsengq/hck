@@ -8,7 +8,9 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import re
+import zipfile
 from bisect import bisect_right
 from collections import Counter
 from dataclasses import dataclass, field
@@ -17,6 +19,12 @@ from pathlib import Path
 
 TEXT_EXT = {".md", ".markdown", ".txt", ".text", ".rst"}
 SUPPORTED = sorted(TEXT_EXT | {".pdf", ".docx"})
+
+# Пределы входного файла: документ требований не бывает гигабайтным, а парсеры PDF/DOCX на
+# специально испорченном файле могут съесть память и время (zip-бомба, тысячи страниц).
+MAX_INPUT_MB = float(os.getenv("REQ_MAX_INPUT_MB", "50"))
+MAX_PDF_PAGES = int(os.getenv("REQ_MAX_PDF_PAGES", "500"))
+MAX_DOCX_UNPACKED_MB = 200
 
 
 class DocumentError(RuntimeError):
@@ -49,7 +57,8 @@ _DIGIT_SPACE = re.compile(r"(?<=\d) (?=\d{3}(?!\d))")
 _WS = re.compile(r"\s+")
 
 
-_INVISIBLE = re.compile(r"[​-‏⁠-⁤﻿­]")
+# невидимые символы и управление направлением текста (bidi): записаны escape-последовательностями
+_INVISIBLE = re.compile(r"[\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\u00ad]")
 
 
 def normalize(s: str) -> str:
@@ -82,8 +91,10 @@ class Document:
     lines: list[Line]
     sha256: str
     pages: int | None = None
+    notes: list[str] = field(default_factory=list)  # предупреждения загрузчика (например, страницы-сканы)
     _joined: str = field(default="", repr=False)
     _offsets: list[int] = field(default_factory=list, repr=False)
+    _memo: dict = field(default_factory=dict, repr=False)
 
     def __post_init__(self) -> None:
         parts, offsets, pos = [], [], 0
@@ -162,7 +173,12 @@ class Document:
 
     def locate(self, quote: str, hint: int | None = None) -> Location:
         """Находит цитату в документе. Возвращает строки и качество совпадения."""
-        quote = quote or ""
+        key = (quote, hint)
+        if key not in self._memo:
+            self._memo[key] = self._locate(quote or "", hint)
+        return self._memo[key]
+
+    def _locate(self, quote: str, hint: int | None) -> Location:
         parts = [p for p in re.split(r"\.\.\.|…", quote) if len(normalize(p)) >= 4] or [quote]
         first, last = normalize(parts[0]), normalize(parts[-1])
         if len(first) >= 3:
@@ -180,15 +196,46 @@ class Document:
         nq = normalize(" ".join(parts))
         if len(nq) < 10:
             return Location(0, 0, "none")
-        sm = SequenceMatcher(None, self._joined, nq, autojunk=False)
-        m = sm.find_longest_match(0, len(self._joined), 0, len(nq))
+        # нечёткий поиск — O(длина документа × длина цитаты): сначала окно вокруг строки, которую назвала
+        # модель (на документе в 300 тыс. символов это миллисекунды вместо ~0,5 с), затем весь документ
+        if hint and self.valid(hint) and len(self._joined) > 20_000:
+            last = min(self.line_count, hint + 40)
+            lo = self._offsets[max(1, hint - 40) - 1]
+            hi = self._offsets[last - 1] + len(normalize(self.line(last).text)) + 1
+            loc = self._fuzzy(nq, lo, hi)
+            if loc:
+                return loc
+        if len(self._joined) <= 60_000:
+            return self._fuzzy(nq, 0, len(self._joined)) or Location(0, 0, "none")
+        # большой документ: вместо полного прохода — «посев и проверка». Каждая тройка слов цитаты,
+        # найденная в документе, голосует за предполагаемое начало цитаты; нечёткое сравнение — только
+        # в пяти местах с наибольшим числом голосов
+        toks = nq.split()
+        grams = [" ".join(toks[i:i + 3]) for i in range(max(1, len(toks) - 2))]
+        votes: Counter[int] = Counter()
+        for g in grams[:40]:
+            shift, i, n = nq.find(g), self._joined.find(g), 0
+            while i >= 0 and n < 50:
+                votes[max(0, i - shift) // 64] += 1
+                i, n = self._joined.find(g, i + 1), n + 1
+        best = sorted(votes.items(), key=lambda kv: (-kv[1], abs(self._line_at(kv[0] * 64) - hint) if hint else 0))
+        for bucket, _ in best[:5]:
+            start = bucket * 64
+            loc = self._fuzzy(nq, max(0, start - 200), min(len(self._joined), start + len(nq) + 264))
+            if loc:
+                return loc
+        return Location(0, 0, "none")
+
+    def _fuzzy(self, nq: str, lo: int, hi: int) -> Location | None:
+        hay = self._joined[lo:hi]
+        m = SequenceMatcher(None, hay, nq, autojunk=False).find_longest_match(0, len(hay), 0, len(nq))
         if m.size >= max(12, int(0.45 * len(nq))):
             a = max(0, m.a - m.b)
-            b = min(len(self._joined), a + len(nq))
-            ratio = SequenceMatcher(None, self._joined[a:b], nq, autojunk=False).ratio()
+            b = min(len(hay), a + len(nq))
+            ratio = SequenceMatcher(None, hay[a:b], nq, autojunk=False).ratio()
             if ratio >= 0.6 or m.size >= 0.8 * len(nq):
-                return Location(self._line_at(a), self._line_at(max(a, b - 1)), "fuzzy")
-        return Location(0, 0, "none")
+                return Location(self._line_at(lo + a), self._line_at(max(lo + a, lo + b - 1)), "fuzzy")
+        return None
 
 
 # --------------------------------------------------------------------------- #
@@ -239,16 +286,25 @@ def _row(cells: list[str]) -> str:
     return "| " + " | ".join(re.sub(r"\s+", " ", c or "").strip() for c in cells) + " |"
 
 
-def _load_pdf(path: Path) -> tuple[list[Line], str | None, int]:
+def _load_pdf(path: Path) -> tuple[list[Line], str | None, int, list[str]]:
     try:
         import pdfplumber
     except ImportError as e:  # pragma: no cover
         raise DocumentError("Для чтения PDF установите pdfplumber: pip install -r requirements.txt") from e
 
     entries: list[dict] = []
-    with pdfplumber.open(path) as pdf:
+    scanned: list[int] = []
+    try:
+        pdf_ctx = pdfplumber.open(path)
+    except Exception as e:  # повреждённый или зашифрованный PDF
+        raise DocumentError(f"Не удалось открыть PDF {path.name}: {e.__class__.__name__} — файл повреждён "
+                            f"или защищён паролем") from e
+    with pdf_ctx as pdf:
         meta_title = (pdf.metadata or {}).get("Title")
         n_pages = len(pdf.pages)
+        if n_pages > MAX_PDF_PAGES:
+            raise DocumentError(f"В PDF {n_pages} страниц — больше предела {MAX_PDF_PAGES} "
+                                f"(REQ_MAX_PDF_PAGES); разделите документ")
         for pno, page in enumerate(pdf.pages, 1):
             try:
                 tables = page.find_tables()
@@ -276,6 +332,8 @@ def _load_pdf(path: Path) -> tuple[list[Line], str | None, int]:
                     page_entries.append({"top": top, "text": _row(row), "size": None, "bold": False,
                                          "table": True, "page": pno, "n": 0})
             page_entries.sort(key=lambda e: e["top"])
+            if not page_entries and page.images:
+                scanned.append(pno)  # на странице только изображение — текстового слоя нет
             entries.extend(page_entries)
 
     # колонтитулы и номера страниц
@@ -313,9 +371,12 @@ def _load_pdf(path: Path) -> tuple[list[Line], str | None, int]:
         if level and title is None:
             title = e["text"]
         raw.append((e["text"], level, e["page"]))
-    if meta_title and len(meta_title) > 3 and not re.search(r"\.(docx?|pdf|md)$|^microsoft", meta_title, re.I):
+    if meta_title and len(meta_title) > 3 and not re.search(r"\.(docx?|pdf|md|html?|txt|rtf)$|^microsoft|^untitled|^без имени",
+                                                             meta_title, re.I):
         title = meta_title
-    return _assign_sections(raw), title, n_pages
+    notes = [f"Страницы PDF без текстового слоя (скан, нужен OCR): {', '.join(map(str, scanned[:30]))} — "
+             f"их содержимое агент не видит"] if scanned else []
+    return _assign_sections(raw), title, n_pages, notes
 
 
 def _load_docx(path: Path) -> tuple[list[Line], str | None]:
@@ -326,7 +387,18 @@ def _load_docx(path: Path) -> tuple[list[Line], str | None]:
     except ImportError as e:  # pragma: no cover
         raise DocumentError("Для чтения DOCX установите python-docx: pip install -r requirements.txt") from e
 
-    d = docx.Document(str(path))
+    try:
+        with zipfile.ZipFile(path) as z:
+            unpacked = sum(i.file_size for i in z.infolist())
+    except zipfile.BadZipFile as e:
+        raise DocumentError(f"{path.name} не является корректным DOCX (повреждённый ZIP-контейнер)") from e
+    if unpacked > MAX_DOCX_UNPACKED_MB * 2 ** 20:
+        raise DocumentError(f"DOCX распаковывается в {unpacked / 2 ** 20:.0f} МБ — больше предела "
+                            f"{MAX_DOCX_UNPACKED_MB} МБ (возможна zip-бомба)")
+    try:
+        d = docx.Document(str(path))
+    except Exception as e:
+        raise DocumentError(f"Не удалось прочитать DOCX {path.name}: {e.__class__.__name__}: {e}") from e
     raw, title = [], None
     for child in d.element.body.iterchildren():
         tag = child.tag.rsplit("}", 1)[-1]
@@ -362,9 +434,13 @@ def load_document(path: str | Path) -> Document:
     if not p.is_file():
         raise DocumentError(f"Файл не найден: {p}")
     ext = p.suffix.lower()
-    pages = None
+    size_mb = p.stat().st_size / 2 ** 20
+    if size_mb > MAX_INPUT_MB:
+        raise DocumentError(f"Файл {p.name} весит {size_mb:.0f} МБ — больше предела {MAX_INPUT_MB:g} МБ "
+                            f"(REQ_MAX_INPUT_MB)")
+    pages, notes = None, []
     if ext == ".pdf":
-        lines, title, pages = _load_pdf(p)
+        lines, title, pages, notes = _load_pdf(p)
         fmt = "PDF"
     elif ext == ".docx":
         lines, title = _load_docx(p)
@@ -376,7 +452,9 @@ def load_document(path: str | Path) -> Document:
         raise DocumentError(f"Формат {ext} не поддерживается. Поддерживаются: {', '.join(SUPPORTED)}")
     if not any(ln.text.strip() for ln in lines):
         raise DocumentError(f"В документе {p} не найден текст (возможно, это скан без текстового слоя)")
+    if not any(ln.text.strip() and not ln.is_heading for ln in lines):
+        raise DocumentError(f"В документе {p} только заголовки — нет текста требований для проверки")
     if not title:
         title = next((clean_inline(ln.text) for ln in lines if ln.text.strip()), p.stem)[:150]
     sha = hashlib.sha256(p.read_bytes()).hexdigest()
-    return Document(path=p, fmt=fmt, title=title, lines=lines, sha256=sha, pages=pages)
+    return Document(path=p, fmt=fmt, title=title, lines=lines, sha256=sha, pages=pages, notes=notes)

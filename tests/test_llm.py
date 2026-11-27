@@ -112,6 +112,14 @@ class ChainTests(unittest.TestCase):
         self.assertEqual(c.complete_json("s", "u", tag="check_1"), {"from": "lite"})
         self.assertEqual([m for m, _ in http.calls], ["main", "backup", "lite"])
 
+    def test_daily_quota_marks_alias_owner_dead(self):
+        quota = _Resp(429, text="Quota exceeded for metric: generate_content_free_tier_requests, limit: 20, "
+                                "model: main, description: Generate content requests per day limit exceeded")
+        c, http = self.run_with({"alias": quota, "main": _ok({"from": "main"}), "backup": _ok({"from": "backup"})},
+                                model="alias", fallback_models=["main", "backup"])
+        self.assertEqual(c.complete_json("s", "u", tag="check_1"), {"from": "backup"})
+        self.assertEqual([m for m, _ in http.calls], ["alias", "backup"])  # «main» с той же квотой пропущен
+
     def test_schema_rejected_falls_back_to_plain_json(self):
         def main(body):
             if "responseJsonSchema" in body["generationConfig"]:

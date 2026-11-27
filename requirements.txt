@@ -1,4 +1,5 @@
-requests>=2.31
-python-dotenv>=1.0
-pdfplumber>=0.11
-python-docx>=1.1
+# Точные версии — для воспроизводимости прогона и защиты от неожиданных обновлений зависимостей.
+requests==2.34.2
+python-dotenv==1.2.4
+pdfplumber==0.11.11
+python-docx==1.2.0

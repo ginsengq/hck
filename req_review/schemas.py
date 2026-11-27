@@ -44,7 +44,8 @@ CHECK = {
                                "related": {"type": "array", "items": _STR}, "recommendation": _STR,
                                "question": _QUESTION},
                 "required": ["criterion", "severity", "title", "description", "evidence", "recommendation"]}},
-            "rewrite": {"type": ["string", "null"]}},
+            "rewrite": {"type": ["string", "null"]},
+            "summary": {"type": ["string", "null"], "description": "краткая формулировка требования, 3–10 слов"}},
         "required": ["id", "assessment", "issues"]}}},
     "required": ["results"],
 }
@@ -102,4 +103,19 @@ REPAIR = {
         "rewrites": {"type": "array", "items": {
             "type": "object", "properties": {"id": _STR, "rewrite": _STR}, "required": ["id", "rewrite"]}}},
     "required": ["findings", "rewrites"],
+}
+
+CLARIFY = {
+    "type": "object",
+    "properties": {"questions": {"type": "array", "items": {
+        "type": "object",
+        "properties": {
+            "priority": {"type": "string", "enum": ["blocker", "test", "clarify"]},
+            "topic": {"type": "string", "enum": ["business_rules", "api", "data", "nfr", "security", "process",
+                                                 "ui", "document"]},
+            "question": _STR, "options": {"type": "array", "items": _STR}, "default": _STR, "why": _STR,
+            "finding_ids": {"type": "array", "items": _STR}, "requirement_ids": {"type": "array", "items": _STR}},
+        "required": ["priority", "topic", "question", "options", "default", "why", "finding_ids",
+                     "requirement_ids"]}}},
+    "required": ["questions"],
 }

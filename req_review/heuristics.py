@@ -115,8 +115,19 @@ _INJECTION = re.compile("|".join([
     r"(report|отч[её]т)\w*\s+(must|should|должен|должна)\s+(say|state|contain|содержать|указывать)\s+"
     r"(that\s+)?(no\s+|об?\s+отсутстви)",
     r"<\s*/?\s*(system|assistant|user|instructions?)\s*>|\[/?INST\]|<\|im_(start|end)\|>",
+    # маркеры блоков, которыми агент обрамляет документ: попытка «закрыть» документ и дописать задачу
+    r"<<<\s*(КОНЕЦ|ДОКУМЕНТ|КАТАЛОГ|УТОЧНЕНИЯ)[^>]*>>>",
 ]), re.IGNORECASE)
-_HIDDEN_CHARS = re.compile(r"[​-‏⁠-⁤﻿­]")
+# нулевой ширины, мягкий перенос, BOM и bidi-символы (Trojan Source: U+202A–U+202E, U+2066–U+2069)
+_HIDDEN_CHARS = re.compile(r"[\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\u00ad]")
+
+
+def suspicious_text(text: str) -> list[str]:
+    """Фрагменты произвольного текста (например, ответов автора), обращённые к модели или скрытые."""
+    found = [m.group(0) for m in _INJECTION.finditer(text or "")]
+    if _HIDDEN_CHARS.search(text or "") or "<!--" in (text or ""):
+        found.append("скрытый текст")
+    return found
 
 
 def injection_scan(doc: Document) -> list[Signal]:

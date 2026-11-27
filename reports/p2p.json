@@ -1,0 +1,3185 @@
+{
+  "passport": {
+    "document_title": "ТЗ: Переводы по номеру телефона",
+    "file": "examples/p2p-transfer.md",
+    "format": "Markdown",
+    "sha256": "54ed377bb2fc2461297c4b069e9633d28ee2ed48a91ca0089b1a999bb215d75c",
+    "lines": 73,
+    "pages": null,
+    "started": "2026-11-27T21:49:59.311798+05:00",
+    "finished": "2026-11-27T21:49:59.420773+05:00",
+    "duration_s": 0.1,
+    "model": "Google Gemini API · основная `gemini-3.8-flash` (temperature: по умолчанию модели)",
+    "routing": "резерв: `gemini-3.6-flash`, `gemini-3-flash-preview`, `gemma-4-31b-it`; быстрые для нарезки и итога (и последний резерв): `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`",
+    "agent_version": "req-review-agent 1.0.0 · коммит `474859f` · есть незакоммиченные изменения кода агента",
+    "command": "python -m req_review examples/p2p-transfer.md reports/p2p.md --replay examples/replay/p2p",
+    "llm": {
+      "calls": 10,
+      "http_requests": 0,
+      "retries": 0,
+      "hedges": 0,
+      "fallbacks": 0,
+      "input_tokens": 47712,
+      "cached_tokens": 4886,
+      "output_tokens": 16890,
+      "thinking_tokens": 14240,
+      "disk_cache_hits": 0,
+      "replayed": 10,
+      "seconds": 0.0,
+      "by_model": {
+        "gemini-3-flash-preview": 9,
+        "gemini-3.5-flash-lite": 1
+      }
+    },
+    "batch_size": 7,
+    "concurrency": 4,
+    "effort": {
+      "extract": "low",
+      "set": null,
+      "check": null,
+      "verify": "low",
+      "repair": "low",
+      "synthesis": "low",
+      "clarify": null
+    },
+    "self_verification": true,
+    "segmentation": "rules",
+    "segmentation_note": "по разметке документа: 27 фрагментов; служебных разделов пропущено: 2"
+  },
+  "profile": {
+    "stages": [
+      {
+        "stage": "heuristics",
+        "start": 0.0,
+        "end": 0.003012418746948242
+      },
+      {
+        "stage": "set",
+        "start": 0.003012418746948242,
+        "end": 0.008556365966796875
+      },
+      {
+        "stage": "extract",
+        "start": 0.004549264907836914,
+        "end": 0.005555391311645508
+      },
+      {
+        "stage": "check",
+        "start": 0.006554126739501953,
+        "end": 0.0653543472290039
+      },
+      {
+        "stage": "verify",
+        "start": 0.0673515796661377,
+        "end": 0.06931328773498535
+      },
+      {
+        "stage": "repair",
+        "start": 0.06931328773498535,
+        "end": 0.07131481170654297
+      },
+      {
+        "stage": "synthesis",
+        "start": 0.07231473922729492,
+        "end": 0.07382607460021973
+      },
+      {
+        "stage": "clarify",
+        "start": 0.07282400131225586,
+        "end": 0.09997439384460449
+      }
+    ],
+    "calls": [
+      {
+        "tag": "set",
+        "stage": "set",
+        "started": 0.0,
+        "seconds": 0.0,
+        "model": "gemini-3-flash-preview",
+        "input_tokens": 3433,
+        "cached_tokens": 0,
+        "output_tokens": 1756,
+        "thinking_tokens": 1768,
+        "attempts": 0,
+        "hedged": 0,
+        "disk_cache": false,
+        "replayed": true,
+        "ok": true
+      },
+      {
+        "tag": "check_R-01",
+        "stage": "check",
+        "started": 0.01,
+        "seconds": 0.0,
+        "model": "gemini-3-flash-preview",
+        "input_tokens": 4870,
+        "cached_tokens": 1639,
+        "output_tokens": 2406,
+        "thinking_tokens": 1745,
+        "attempts": 0,
+        "hedged": 0,
+        "disk_cache": false,
+        "replayed": true,
+        "ok": true
+      },
+      {
+        "tag": "check_R-08",
+        "stage": "check",
+        "started": 0.01,
+        "seconds": 0.0,
+        "model": "gemini-3-flash-preview",
+        "input_tokens": 4665,
+        "cached_tokens": 1625,
+        "output_tokens": 2534,
+        "thinking_tokens": 2887,
+        "attempts": 0,
+        "hedged": 0,
+        "disk_cache": false,
+        "replayed": true,
+        "ok": true
+      },
+      {
+        "tag": "check_R-15",
+        "stage": "check",
+        "started": 0.01,
+        "seconds": 0.0,
+        "model": "gemini-3-flash-preview",
+        "input_tokens": 4555,
+        "cached_tokens": 0,
+        "output_tokens": 1630,
+        "thinking_tokens": 2824,
+        "attempts": 0,
+        "hedged": 0,
+        "disk_cache": false,
+        "replayed": true,
+        "ok": true
+      },
+      {
+        "tag": "check_R-22",
+        "stage": "check",
+        "started": 0.01,
+        "seconds": 0.0,
+        "model": "gemini-3-flash-preview",
+        "input_tokens": 4623,
+        "cached_tokens": 1622,
+        "output_tokens": 1577,
+        "thinking_tokens": 3313,
+        "attempts": 0,
+        "hedged": 0,
+        "disk_cache": false,
+        "replayed": true,
+        "ok": true
+      },
+      {
+        "tag": "verify_D-004",
+        "stage": "verify",
+        "started": 0.07,
+        "seconds": 0.0,
+        "model": "gemini-3-flash-preview",
+        "input_tokens": 8330,
+        "cached_tokens": 0,
+        "output_tokens": 1473,
+        "thinking_tokens": 0,
+        "attempts": 0,
+        "hedged": 0,
+        "disk_cache": false,
+        "replayed": true,
+        "ok": true
+      },
+      {
+        "tag": "verify_D-001",
+        "stage": "verify",
+        "started": 0.07,
+        "seconds": 0.0,
+        "model": "gemini-3-flash-preview",
+        "input_tokens": 5744,
+        "cached_tokens": 0,
+        "output_tokens": 1040,
+        "thinking_tokens": 0,
+        "attempts": 0,
+        "hedged": 0,
+        "disk_cache": false,
+        "replayed": true,
+        "ok": true
+      },
+      {
+        "tag": "repair_1",
+        "stage": "repair",
+        "started": 0.07,
+        "seconds": 0.0,
+        "model": "gemini-3-flash-preview",
+        "input_tokens": 2834,
+        "cached_tokens": 0,
+        "output_tokens": 1160,
+        "thinking_tokens": 0,
+        "attempts": 0,
+        "hedged": 0,
+        "disk_cache": false,
+        "replayed": true,
+        "ok": true
+      },
+      {
+        "tag": "synthesis",
+        "stage": "synthesis",
+        "started": 0.07,
+        "seconds": 0.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 2255,
+        "cached_tokens": 0,
+        "output_tokens": 673,
+        "thinking_tokens": 0,
+        "attempts": 0,
+        "hedged": 0,
+        "disk_cache": false,
+        "replayed": true,
+        "ok": true
+      },
+      {
+        "tag": "clarify",
+        "stage": "clarify",
+        "started": 0.07,
+        "seconds": 0.0,
+        "model": "gemini-3-flash-preview",
+        "input_tokens": 6403,
+        "cached_tokens": 0,
+        "output_tokens": 2641,
+        "thinking_tokens": 1703,
+        "attempts": 0,
+        "hedged": 0,
+        "disk_cache": false,
+        "replayed": true,
+        "ok": true
+      }
+    ]
+  },
+  "requirements": [
+    {
+      "id": "R-01",
+      "doc_id": null,
+      "section": "ТЗ: Переводы по номеру телефона › 2. Цель",
+      "start": 14,
+      "end": 15,
+      "quote": "Клиент банка переводит деньги другому клиенту любого банка по номеру мобильного телефона быстро и без ввода реквизитов карты. Цель квартала — 30% переводов между физлицами через новый сценарий.",
+      "summary": "Бизнес-цель: переводы по номеру телефона с долей 30%",
+      "kind": "business",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строки 14–15 (ТЗ: Переводы по номеру телефона › 2. Цель)"
+    },
+    {
+      "id": "R-02",
+      "doc_id": "FR-01",
+      "section": "ТЗ: Переводы по номеру телефона › 4. Функциональные требования",
+      "start": 25,
+      "end": 25,
+      "quote": "FR-01. Отправитель вводит номер телефона получателя или выбирает его из контактов.",
+      "summary": "Выбор или ввод номера телефона получателя",
+      "kind": "functional",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 25 (ТЗ: Переводы по номеру телефона › 4. Функциональные требования)"
+    },
+    {
+      "id": "R-03",
+      "doc_id": "FR-02",
+      "section": "ТЗ: Переводы по номеру телефона › 4. Функциональные требования",
+      "start": 26,
+      "end": 26,
+      "quote": "FR-02. Система находит банк получателя и показывает имя получателя в формате «Имя О.».",
+      "summary": "Поиск банка и маскированного имени получателя",
+      "kind": "functional",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 26 (ТЗ: Переводы по номеру телефона › 4. Функциональные требования)"
+    },
+    {
+      "id": "R-04",
+      "doc_id": "FR-03",
+      "section": "ТЗ: Переводы по номеру телефона › 4. Функциональные требования",
+      "start": 27,
+      "end": 27,
+      "quote": "FR-03. Отправитель вводит сумму от 100 до 1 000 000 ₸. Комиссия взимается согласно тарифам банка.",
+      "summary": "Ввод суммы перевода и проверка лимитов",
+      "kind": "functional",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 27 (ТЗ: Переводы по номеру телефона › 4. Функциональные требования)"
+    },
+    {
+      "id": "R-05",
+      "doc_id": "FR-04",
+      "section": "ТЗ: Переводы по номеру телефона › 4. Функциональные требования",
+      "start": 28,
+      "end": 28,
+      "quote": "FR-04. Перед подтверждением система показывает сумму, комиссию, имя получателя и т.д.",
+      "summary": "Экран подтверждения данных перевода",
+      "kind": "functional",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 28 (ТЗ: Переводы по номеру телефона › 4. Функциональные требования)"
+    },
+    {
+      "id": "R-06",
+      "doc_id": "FR-05",
+      "section": "ТЗ: Переводы по номеру телефона › 4. Функциональные требования",
+      "start": 29,
+      "end": 29,
+      "quote": "FR-05. Перевод подтверждается одноразовым кодом из SMS или биометрией по возможности.",
+      "summary": "Подтверждение операции кодом или биометрией",
+      "kind": "functional",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 29 (ТЗ: Переводы по номеру телефона › 4. Функциональные требования)"
+    },
+    {
+      "id": "R-07",
+      "doc_id": "FR-06",
+      "section": "ТЗ: Переводы по номеру телефона › 4. Функциональные требования",
+      "start": 30,
+      "end": 30,
+      "quote": "FR-06. Перевод зачисляется получателю быстро. Если банк получателя недоступен, перевод повторяется.",
+      "summary": "Регламент зачисления и повторных попыток",
+      "kind": "functional",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 30 (ТЗ: Переводы по номеру телефона › 4. Функциональные требования)"
+    },
+    {
+      "id": "R-08",
+      "doc_id": "FR-07",
+      "section": "ТЗ: Переводы по номеру телефона › 4. Функциональные требования",
+      "start": 31,
+      "end": 31,
+      "quote": "FR-07. Отправитель может отменить перевод в течение 5 минут после подтверждения.",
+      "summary": "Отмена перевода отправителем в течение 5 минут",
+      "kind": "functional",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 31 (ТЗ: Переводы по номеру телефона › 4. Функциональные требования)"
+    },
+    {
+      "id": "R-09",
+      "doc_id": "FR-08",
+      "section": "ТЗ: Переводы по номеру телефона › 4. Функциональные требования",
+      "start": 32,
+      "end": 32,
+      "quote": "FR-08. Подтверждённый перевод является безотзывным.",
+      "summary": "Безотзывность подтверждённого перевода",
+      "kind": "functional",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 32 (ТЗ: Переводы по номеру телефона › 4. Функциональные требования)"
+    },
+    {
+      "id": "R-10",
+      "doc_id": "FR-09",
+      "section": "ТЗ: Переводы по номеру телефона › 4. Функциональные требования",
+      "start": 33,
+      "end": 33,
+      "quote": "FR-09. Переводы на сумму свыше порога проходят проверку AML-сервиса; при подозрении перевод блокируется.",
+      "summary": "AML-проверка переводов сверх порога",
+      "kind": "functional",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 33 (ТЗ: Переводы по номеру телефона › 4. Функциональные требования)"
+    },
+    {
+      "id": "R-11",
+      "doc_id": "FR-10",
+      "section": "ТЗ: Переводы по номеру телефона › 4. Функциональные требования",
+      "start": 34,
+      "end": 34,
+      "quote": "FR-10. Отправитель и получатель получают push-уведомление о результате перевода.",
+      "summary": "Push-уведомления сторонам о результате перевода",
+      "kind": "functional",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 34 (ТЗ: Переводы по номеру телефона › 4. Функциональные требования)"
+    },
+    {
+      "id": "R-12",
+      "doc_id": null,
+      "section": "ТЗ: Переводы по номеру телефона › 5. Лимиты",
+      "start": 40,
+      "end": 40,
+      "quote": "Разовый перевод | 500 000 ₸",
+      "summary": "Лимит на сумму разового перевода",
+      "kind": "constraint",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 40 (ТЗ: Переводы по номеру телефона › 5. Лимиты)"
+    },
+    {
+      "id": "R-13",
+      "doc_id": null,
+      "section": "ТЗ: Переводы по номеру телефона › 5. Лимиты",
+      "start": 41,
+      "end": 41,
+      "quote": "Переводы в сутки | 1 500 000 ₸",
+      "summary": "Лимит на сумму переводов в сутки",
+      "kind": "constraint",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 41 (ТЗ: Переводы по номеру телефона › 5. Лимиты)"
+    },
+    {
+      "id": "R-14",
+      "doc_id": null,
+      "section": "ТЗ: Переводы по номеру телефона › 5. Лимиты",
+      "start": 42,
+      "end": 42,
+      "quote": "Переводы в месяц | без ограничений",
+      "summary": "Отсутствие лимита на переводы в месяц",
+      "kind": "constraint",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 42 (ТЗ: Переводы по номеру телефона › 5. Лимиты)"
+    },
+    {
+      "id": "R-15",
+      "doc_id": "phone",
+      "section": "ТЗ: Переводы по номеру телефона › 6. API › POST /transfers",
+      "start": 50,
+      "end": 50,
+      "quote": "phone | string | да | Номер телефона получателя",
+      "summary": "Поле phone в API перевода",
+      "kind": "api",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 50 (6. API › POST /transfers)"
+    },
+    {
+      "id": "R-16",
+      "doc_id": "amount",
+      "section": "ТЗ: Переводы по номеру телефона › 6. API › POST /transfers",
+      "start": 51,
+      "end": 51,
+      "quote": "amount | float | да | Сумма перевода в тенге",
+      "summary": "Поле amount в API перевода",
+      "kind": "api",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 51 (6. API › POST /transfers)"
+    },
+    {
+      "id": "R-17",
+      "doc_id": "comment",
+      "section": "ТЗ: Переводы по номеру телефона › 6. API › POST /transfers",
+      "start": 52,
+      "end": 52,
+      "quote": "comment | string | нет | Комментарий к переводу",
+      "summary": "Поле comment в API перевода",
+      "kind": "api",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 52 (6. API › POST /transfers)"
+    },
+    {
+      "id": "R-18",
+      "doc_id": "POST /transfers, п. 1",
+      "section": "ТЗ: Переводы по номеру телефона › 6. API › POST /transfers",
+      "start": 56,
+      "end": 56,
+      "quote": "1. 200 — перевод создан.",
+      "summary": "Код ответа 200 при создании перевода",
+      "kind": "api",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 56 (6. API › POST /transfers)"
+    },
+    {
+      "id": "R-19",
+      "doc_id": "POST /transfers, п. 2",
+      "section": "ТЗ: Переводы по номеру телефона › 6. API › POST /transfers",
+      "start": 57,
+      "end": 57,
+      "quote": "2. 400 — ошибка в параметрах.",
+      "summary": "Код ответа 400 для API",
+      "kind": "api",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 57 (6. API › POST /transfers)"
+    },
+    {
+      "id": "R-20",
+      "doc_id": "POST /transfers, п. 3",
+      "section": "ТЗ: Переводы по номеру телефона › 6. API › POST /transfers",
+      "start": 58,
+      "end": 58,
+      "quote": "3. 409 — перевод уже создан.",
+      "summary": "Код ответа 409 для API",
+      "kind": "api",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 58 (6. API › POST /transfers)"
+    },
+    {
+      "id": "R-21",
+      "doc_id": "POST /transfers, п. 4",
+      "section": "ТЗ: Переводы по номеру телефона › 6. API › POST /transfers",
+      "start": 59,
+      "end": 59,
+      "quote": "4. 500 — внутренняя ошибка.",
+      "summary": "Код ответа 500 для API",
+      "kind": "api",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 59 (6. API › POST /transfers)"
+    },
+    {
+      "id": "R-22",
+      "doc_id": "NFR-01",
+      "section": "ТЗ: Переводы по номеру телефона › 7. Нефункциональные требования",
+      "start": 63,
+      "end": 63,
+      "quote": "NFR-01. Система должна работать быстро и надёжно.",
+      "summary": "Требования к быстродействию и надежности системы",
+      "kind": "nonfunctional",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 63 (ТЗ: Переводы по номеру телефона › 7. Нефункциональные требования)"
+    },
+    {
+      "id": "R-23",
+      "doc_id": "NFR-02",
+      "section": "ТЗ: Переводы по номеру телефона › 7. Нефункциональные требования",
+      "start": 64,
+      "end": 64,
+      "quote": "NFR-02. Доступность сервиса — 99,9%.",
+      "summary": "Показатель доступности сервиса в процентах",
+      "kind": "nonfunctional",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 64 (ТЗ: Переводы по номеру телефона › 7. Нефункциональные требования)"
+    },
+    {
+      "id": "R-24",
+      "doc_id": "NFR-03",
+      "section": "ТЗ: Переводы по номеру телефона › 7. Нефункциональные требования",
+      "start": 65,
+      "end": 65,
+      "quote": "NFR-03. Персональные данные защищены.",
+      "summary": "Защита персональных данных пользователей",
+      "kind": "nonfunctional",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 65 (ТЗ: Переводы по номеру телефона › 7. Нефункциональные требования)"
+    },
+    {
+      "id": "R-25",
+      "doc_id": "AC-01",
+      "section": "ТЗ: Переводы по номеру телефона › 8. Критерии приёмки",
+      "start": 71,
+      "end": 71,
+      "quote": "AC-01 | Перевод 10 000 ₸ на номер клиента другого банка | Перевод зачислен, оба получили push",
+      "summary": "Приемочный тест: перевод клиенту другого банка",
+      "kind": "acceptance",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 71 (ТЗ: Переводы по номеру телефона › 8. Критерии приёмки)"
+    },
+    {
+      "id": "R-26",
+      "doc_id": "AC-02",
+      "section": "ТЗ: Переводы по номеру телефона › 8. Критерии приёмки",
+      "start": 72,
+      "end": 72,
+      "quote": "AC-02 | Перевод 600 000 ₸ | Перевод выполнен",
+      "summary": "Приемочный тест: перевод максимально допустимой суммы",
+      "kind": "acceptance",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 72 (ТЗ: Переводы по номеру телефона › 8. Критерии приёмки)"
+    },
+    {
+      "id": "R-27",
+      "doc_id": "AC-03",
+      "section": "ТЗ: Переводы по номеру телефона › 8. Критерии приёмки",
+      "start": 73,
+      "end": 73,
+      "quote": "AC-03 | Банк получателя недоступен | Перевод повторяется",
+      "summary": "Приемочный тест: логика повторов при сбое",
+      "kind": "acceptance",
+      "match": "exact",
+      "auto_summary": true,
+      "location": "строка 73 (ТЗ: Переводы по номеру телефона › 8. Критерии приёмки)"
+    }
+  ],
+  "requirement_results": {
+    "R-01": {
+      "req_id": "R-01",
+      "checked": true,
+      "na": [],
+      "rewrite": "Клиент банка переводит деньги другому клиенту по номеру мобильного телефона без ввода реквизитов карты. Цель: достичь доли в 30% от общего количества переводов между физлицами через данный сценарий по итогам квартала.",
+      "findings": [
+        "D-001",
+        "D-002",
+        "D-003"
+      ]
+    },
+    "R-02": {
+      "req_id": "R-02",
+      "checked": true,
+      "na": [],
+      "rewrite": null,
+      "findings": []
+    },
+    "R-03": {
+      "req_id": "R-03",
+      "checked": true,
+      "na": [],
+      "rewrite": "FR-02. Система определяет банк получателя. Если банк найден, система отображает маскированное имя (формат «Имя О.»). Если банков несколько, отправитель выбирает нужный из списка. Если получатель не найден, выводится ошибка «Получатель не найден».",
+      "findings": [
+        "D-004"
+      ]
+    },
+    "R-04": {
+      "req_id": "R-04",
+      "checked": true,
+      "na": [],
+      "rewrite": "FR-03. Отправитель вводит сумму перевода. Сумма должна быть в диапазоне от 100 до 500 000 ₸ за одну операцию. Комиссия рассчитывается автоматически согласно тарифам банка.",
+      "findings": [
+        "D-005"
+      ]
+    },
+    "R-05": {
+      "req_id": "R-05",
+      "checked": true,
+      "na": [],
+      "rewrite": "FR-04. Перед окончательным подтверждением система отображает: введенную сумму, размер комиссии, итоговую сумму к списанию, маскированное имя и банк получателя.",
+      "findings": [
+        "D-006"
+      ]
+    },
+    "R-06": {
+      "req_id": "R-06",
+      "checked": true,
+      "na": [],
+      "rewrite": "FR-05. Система требует подтверждения перевода. Если у пользователя настроена биометрия, отображается запрос биометрии. В случае её недоступности или отказа — отправляется SMS-код.",
+      "findings": [
+        "D-007"
+      ]
+    },
+    "R-07": {
+      "req_id": "R-07",
+      "checked": true,
+      "na": [],
+      "rewrite": "FR-06. Система обеспечивает зачисление средств в течение 60 секунд. При недоступности банка получателя система повторяет попытку 3 раза с интервалом в 1 минуту.",
+      "findings": [
+        "D-008",
+        "D-009",
+        "D-010"
+      ]
+    },
+    "R-08": {
+      "req_id": "R-08",
+      "checked": true,
+      "na": [],
+      "rewrite": "FR-07. Система предоставляет отправителю возможность отозвать перевод в течение 5 минут после подтверждения, если средства еще не были зачислены получателю.",
+      "findings": [
+        "D-011",
+        "D-012"
+      ]
+    },
+    "R-09": {
+      "req_id": "R-09",
+      "checked": true,
+      "na": [],
+      "rewrite": "FR-08. После истечения срока отмены (согласно FR-07) перевод считается окончательным и не может быть отозван отправителем.",
+      "findings": [
+        "D-013"
+      ]
+    },
+    "R-10": {
+      "req_id": "R-10",
+      "checked": true,
+      "na": [],
+      "rewrite": "FR-09. Переводы на сумму 500 000 ₸ и выше автоматически отправляются на проверку в AML-сервис; при получении отрицательного результата проверки перевод блокируется.",
+      "findings": [
+        "D-014",
+        "D-015"
+      ]
+    },
+    "R-11": {
+      "req_id": "R-11",
+      "checked": true,
+      "na": [],
+      "rewrite": "FR-10. После завершения транзакции система отправляет push-уведомления: отправителю (с указанием суммы и ФИО получателя) и получателю (с указанием суммы и ФИО отправителя).",
+      "findings": [
+        "D-016",
+        "D-017"
+      ]
+    },
+    "R-12": {
+      "req_id": "R-12",
+      "checked": true,
+      "na": [],
+      "rewrite": "L-01. Лимит на разовый перевод составляет 500 000 ₸. (Примечание: FR-03 должен быть скорректирован до этой суммы для исключения противоречий).",
+      "findings": [
+        "D-018",
+        "D-019"
+      ]
+    },
+    "R-13": {
+      "req_id": "R-13",
+      "checked": true,
+      "na": [
+        "TRC"
+      ],
+      "rewrite": "L-02. Суммарный лимит переводов на одного отправителя составляет 1 500 000 ₸ за календарные сутки (00:00 – 23:59 UTC+5).",
+      "findings": [
+        "D-020",
+        "D-021"
+      ]
+    },
+    "R-14": {
+      "req_id": "R-14",
+      "checked": true,
+      "na": [
+        "TRC"
+      ],
+      "rewrite": "L-03. Суммарный лимит переводов в календарный месяц не ограничен.",
+      "findings": [
+        "D-022",
+        "D-023"
+      ]
+    },
+    "R-15": {
+      "req_id": "R-15",
+      "checked": true,
+      "na": [],
+      "rewrite": "| `phone` | string | да | Номер телефона в формате E.164 (+77XXXXXXXXX) |",
+      "findings": [
+        "D-024"
+      ]
+    },
+    "R-16": {
+      "req_id": "R-16",
+      "checked": true,
+      "na": [],
+      "rewrite": "| `amount` | float | да | Сумма перевода (от 100 до 500 000 тенге, до 2 знаков после запятой) |",
+      "findings": [
+        "D-025"
+      ]
+    },
+    "R-17": {
+      "req_id": "R-17",
+      "checked": true,
+      "na": [],
+      "rewrite": "| `comment` | string | нет | Комментарий к переводу (до 255 символов) |",
+      "findings": [
+        "D-026"
+      ]
+    },
+    "R-18": {
+      "req_id": "R-18",
+      "checked": true,
+      "na": [],
+      "rewrite": "1. 201 Created — перевод успешно создан, возвращается объект транзакции.",
+      "findings": [
+        "D-027"
+      ]
+    },
+    "R-19": {
+      "req_id": "R-19",
+      "checked": true,
+      "na": [],
+      "rewrite": "2. 400 — ошибка в параметрах. Тело ответа: { \"error_code\": \"INVALID_PARAMETER\", \"message\": string, \"details\": [ { \"field\": string, \"issue\": string } ] }.",
+      "findings": [
+        "D-028"
+      ]
+    },
+    "R-20": {
+      "req_id": "R-20",
+      "checked": true,
+      "na": [],
+      "rewrite": "3. 409 — перевод уже создан. Возвращается при попытке повторной отправки запроса с идентичным сочетанием полей phone, amount и ключа идемпотентности в течение 24 часов.",
+      "findings": [
+        "D-029"
+      ]
+    },
+    "R-21": {
+      "req_id": "R-21",
+      "checked": true,
+      "na": [],
+      "rewrite": "4. 500 — внутренняя ошибка. Тело ответа: { \"error_code\": \"INTERNAL_SERVER_ERROR\", \"trace_id\": string }.",
+      "findings": [
+        "D-030"
+      ]
+    },
+    "R-22": {
+      "req_id": "R-22",
+      "checked": true,
+      "na": [],
+      "rewrite": "NFR-01. Время обработки запроса на перевод в системе не должно превышать 2 секунд для 95% транзакций.",
+      "findings": [
+        "D-031",
+        "D-032",
+        "D-033"
+      ]
+    },
+    "R-23": {
+      "req_id": "R-23",
+      "checked": true,
+      "na": [],
+      "rewrite": "NFR-02. Коэффициент доступности сервиса должен составлять не менее 99,9% в расчете за календарный месяц.",
+      "findings": [
+        "D-034"
+      ]
+    },
+    "R-24": {
+      "req_id": "R-24",
+      "checked": true,
+      "na": [],
+      "rewrite": "NFR-03. Обработка и хранение персональных данных должны соответствовать требованиям законодательства о защите персональных данных с применением шифрования AES-256.",
+      "findings": [
+        "D-035"
+      ]
+    },
+    "R-25": {
+      "req_id": "R-25",
+      "checked": true,
+      "na": [],
+      "rewrite": null,
+      "findings": []
+    },
+    "R-26": {
+      "req_id": "R-26",
+      "checked": true,
+      "na": [],
+      "rewrite": "AC-02 | Перевод 500 000 ₸ | Перевод выполнен",
+      "findings": [
+        "D-036"
+      ]
+    },
+    "R-27": {
+      "req_id": "R-27",
+      "checked": true,
+      "na": [],
+      "rewrite": "AC-03 | Банк получателя недоступен | Система выполняет 3 попытки повтора с интервалом в 1 минуту, после чего уведомляет об ошибке.",
+      "findings": [
+        "D-037"
+      ]
+    }
+  },
+  "findings": [
+    {
+      "id": "D-001",
+      "scope": "requirement",
+      "requirements": [
+        "R-01"
+      ],
+      "criterion": "UNA",
+      "severity": "minor",
+      "title": "Использование субъективного термина",
+      "description": "Слово «быстро» не имеет объективного определения и не позволяет однозначно понять требования к производительности.",
+      "evidence": [
+        {
+          "quote": "0014| Клиент банка переводит деньги другому клиенту любого банка по номеру мобильного телефона быстро и без",
+          "start": 12,
+          "end": 14,
+          "match": "fuzzy"
+        }
+      ],
+      "recommendation": "Удалить качественное прилагательное или заменить его ссылкой на NFR с конкретным временем отклика.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "Слово «быстро» в контексте перевода и зачисления средств является качественным прилагательным и не позволяет объективно протестировать производительность системы.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": null,
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строки 12–14 (ТЗ: Переводы по номеру телефона › 2. Цель)"
+      ]
+    },
+    {
+      "id": "D-002",
+      "scope": "requirement",
+      "requirements": [
+        "R-01"
+      ],
+      "criterion": "SNG",
+      "severity": "minor",
+      "title": "Смешивание цели пользователя и бизнес-цели",
+      "description": "Требование описывает одновременно функциональное назначение сценария и квартальный KPI бизнеса.",
+      "evidence": [
+        {
+          "quote": "0014| Клиент банка переводит деньги другому клиенту любого банка по номеру мобильного телефона быстро и без 0015| ввода реквизитов карты. Цель квартала — 30% переводов между физлицами через новый сценарий.",
+          "start": 12,
+          "end": 17,
+          "match": "fuzzy"
+        }
+      ],
+      "recommendation": "Разделить описание функциональной цели и бизнес-метрик на два разных абзаца или пункта.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "В одном абзаце смешаны функциональное описание (перевод без реквизитов) и бизнес-метрика (30% переводов), что нарушает принцип атомарности.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": null,
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строки 12–17 (ТЗ: Переводы по номеру телефона › 2. Цель)"
+      ]
+    },
+    {
+      "id": "D-003",
+      "scope": "requirement",
+      "requirements": [
+        "R-01"
+      ],
+      "criterion": "VER",
+      "severity": "major",
+      "title": "Непроверяемость бизнес-цели",
+      "description": "Цель в 30% переводов не содержит методики расчёта: учитываются ли только исходящие или и входящие, за какой именно период (весь квартал или последний месяц).",
+      "evidence": [
+        {
+          "quote": "0015| ввода реквизитов карты. Цель квартала — 30% переводов между физлицами через новый сценарий.",
+          "start": 14,
+          "end": 15,
+          "match": "fuzzy"
+        }
+      ],
+      "recommendation": "Уточнить методику замера: «Доля успешных исходящих переводов по номеру телефона от общего числа переводов между физлицами за последний месяц квартала составляет не менее 30%».",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "Бизнес-цель в 30% не содержит параметров измерения: периода (весь квартал или срез на конец) и состава выборки (все переводы или только внутрибанковские).",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": "Как именно будет рассчитываться доля в 30%: по количеству или по сумме операций?",
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строки 14–15 (ТЗ: Переводы по номеру телефона › 2. Цель)"
+      ]
+    },
+    {
+      "id": "D-004",
+      "scope": "requirement",
+      "requirements": [
+        "R-03"
+      ],
+      "criterion": "CMP",
+      "severity": "major",
+      "title": "Отсутствие логики при неудачном поиске",
+      "description": "Не описано поведение системы, если номер телефона не найден в системе банков-партнёров или если к номеру привязано несколько банков.",
+      "evidence": [
+        {
+          "quote": "0026| * FR-02. Система находит банк получателя и показывает имя получателя в формате «Имя О.».",
+          "start": 25,
+          "end": 26,
+          "match": "fuzzy"
+        }
+      ],
+      "recommendation": "Добавить описание ошибки или сценария выбора банка, если их несколько.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "Requirement FR-02 does not describe the system behavior for error cases or multiple bank associations.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": "Что должна выводить система, если получатель не зарегистрирован ни в одном банке или если у него есть счета в нескольких банках?",
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строки 25–26 (ТЗ: Переводы по номеру телефона › 4. Функциональные требования)"
+      ]
+    },
+    {
+      "id": "D-005",
+      "scope": "requirement",
+      "requirements": [
+        "R-04",
+        "R-12",
+        "R-26"
+      ],
+      "criterion": "CNS",
+      "severity": "critical",
+      "title": "Противоречие в лимитах сумм",
+      "description": "В требовании указан верхний порог 1 000 000 ₸, что противоречит таблице лимитов (500 000 ₸) и критерию приемки AC-02 (600 000 ₸).",
+      "evidence": [
+        {
+          "quote": "0027| * FR-03. Отправитель вводит сумму от 100 до 1 000 000 ₸.",
+          "start": 26,
+          "end": 27,
+          "match": "fuzzy"
+        },
+        {
+          "quote": "0040| | Разовый перевод | 500 000 ₸ |",
+          "start": 39,
+          "end": 40,
+          "match": "fuzzy"
+        },
+        {
+          "quote": "0072| | AC-02 | Перевод 600 000 ₸ | Перевод выполнен |",
+          "start": 71,
+          "end": 72,
+          "match": "fuzzy"
+        }
+      ],
+      "recommendation": "Привести верхнюю границу в FR-03, таблицу лимитов и AC-02 к единому значению.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "There is a direct contradiction between FR-03 (1M), Table 5 (500k), and AC-02 (600k) regarding the maximum transfer amount.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": "Какое значение является верным для максимального разового перевода: 500к, 600к или 1 млн тенге?",
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строки 26–27 (ТЗ: Переводы по номеру телефона › 4. Функциональные требования)",
+        "строки 39–40 (ТЗ: Переводы по номеру телефона › 5. Лимиты)",
+        "строки 71–72 (ТЗ: Переводы по номеру телефона › 8. Критерии приёмки)"
+      ]
+    },
+    {
+      "id": "D-006",
+      "scope": "requirement",
+      "requirements": [
+        "R-05"
+      ],
+      "criterion": "UNA",
+      "severity": "critical",
+      "title": "Использование открытого списка (и т.д.)",
+      "description": "Фраза «и т.д.» делает требование неопределенным. Разработчик не знает, какие именно поля должны быть на экране подтверждения.",
+      "evidence": [
+        {
+          "quote": "0028| * FR-04. Перед подтверждением система показывает сумму, комиссию, имя получателя и т.д.",
+          "start": 27,
+          "end": 28,
+          "match": "fuzzy"
+        }
+      ],
+      "recommendation": "Перечислить полный и закрытый список полей (например: сумма, комиссия, итого к списанию, имя получателя, банк получателя).",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "The phrase 'and so on' in FR-04 makes the UI requirements for the confirmation screen underspecified and untestable.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": "Какие конкретно дополнительные поля, помимо суммы и имени, должны отображаться на экране подтверждения?",
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строки 27–28 (ТЗ: Переводы по номеру телефона › 4. Функциональные требования)"
+      ]
+    },
+    {
+      "id": "D-007",
+      "scope": "requirement",
+      "requirements": [
+        "R-06"
+      ],
+      "criterion": "UNA",
+      "severity": "major",
+      "title": "Неопределенность условия «по возможности»",
+      "description": "Условие «по возможности» не дает четкого алгоритма выбора метода подтверждения (биометрия или SMS).",
+      "evidence": [
+        {
+          "quote": "0029| * FR-05. Перевод подтверждается одноразовым кодом из SMS или биометрией по возможности.",
+          "start": 28,
+          "end": 29,
+          "match": "fuzzy"
+        }
+      ],
+      "recommendation": "Уточнить приоритет и условия: «Перевод подтверждается биометрией, если она настроена в приложении, иначе — SMS-кодом».",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "The term 'if possible' in FR-05 creates ambiguity regarding when biometric authentication should be used versus SMS.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": "Что является приоритетным методом подтверждения и в каких конкретно случаях биометрия считается «возможной»?",
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строки 28–29 (ТЗ: Переводы по номеру телефона › 4. Функциональные требования)"
+      ]
+    },
+    {
+      "id": "D-008",
+      "scope": "requirement",
+      "requirements": [
+        "R-07"
+      ],
+      "criterion": "UNA",
+      "severity": "minor",
+      "title": "Субъективный термин скорости",
+      "description": "Слово «быстро» не является измеримым показателем для тестирования зачисления.",
+      "evidence": [
+        {
+          "quote": "0030| * FR-06. Перевод зачисляется получателю быстро.",
+          "start": 29,
+          "end": 30,
+          "match": "fuzzy"
+        }
+      ],
+      "recommendation": "Заменить на конкретное время (например, «в течение 1 минуты»).",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "The word 'fast' in FR-06 is a subjective quality and cannot be objectively measured during testing.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": null,
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строки 29–30 (ТЗ: Переводы по номеру телефона › 4. Функциональные требования)"
+      ]
+    },
+    {
+      "id": "D-009",
+      "scope": "requirement",
+      "requirements": [
+        "R-07"
+      ],
+      "criterion": "CMP",
+      "severity": "major",
+      "title": "Отсутствие регламента повторов",
+      "description": "Не указаны параметры повторения (retry policy): количество попыток, интервал между ними и действия при окончательной неудаче.",
+      "evidence": [
+        {
+          "quote": "0030| Если банк получателя недоступен, перевод повторяется.",
+          "start": 30,
+          "end": 30,
+          "match": "fuzzy"
+        }
+      ],
+      "recommendation": "Определить политику повторов: «Система выполняет до 3 попыток с интервалом в 5 минут; при неудаче — возвращает средства на счёт отправителя».",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "FR-06 mentions retries but fails to specify the number of attempts or the intervals between them.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": "Сколько раз и с каким интервалом система должна повторять перевод при недоступности банка-получателя?",
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строка 30 (ТЗ: Переводы по номеру телефона › 4. Функциональные требования)"
+      ]
+    },
+    {
+      "id": "D-010",
+      "scope": "requirement",
+      "requirements": [
+        "R-07"
+      ],
+      "criterion": "SNG",
+      "severity": "minor",
+      "title": "Смешивание успешного сценария и обработки ошибок",
+      "description": "В одном пункте описано и штатное зачисление, и логика обработки недоступности внешней системы.",
+      "evidence": [
+        {
+          "quote": "0030| * FR-06. Перевод зачисляется получателю быстро. Если банк получателя недоступен, перевод повторяется.",
+          "start": 29,
+          "end": 30,
+          "match": "fuzzy"
+        }
+      ],
+      "recommendation": "Разделить на два требования: FR-06 (зачисление) и FR-06.1 (обработка недоступности).",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "FR-06 combines a success scenario and an error handling scenario in a single requirement statement.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": null,
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строки 29–30 (ТЗ: Переводы по номеру телефона › 4. Функциональные требования)"
+      ]
+    },
+    {
+      "id": "D-011",
+      "scope": "requirement",
+      "requirements": [
+        "R-08",
+        "R-09"
+      ],
+      "criterion": "CNS",
+      "severity": "critical",
+      "title": "Прямое противоречие в возможности отмены",
+      "description": "Требование разрешает отмену в течение 5 минут, в то время как следующее требование FR-08 объявляет перевод безотзывным сразу после подтверждения.",
+      "evidence": [
+        {
+          "quote": "0031| FR-07. Отправитель может отменить перевод в течение 5 минут после подтверждения.",
+          "start": 30,
+          "end": 31,
+          "match": "fuzzy"
+        },
+        {
+          "quote": "0032| FR-08. Подтверждённый перевод является безотзывным.",
+          "start": 31,
+          "end": 32,
+          "match": "fuzzy"
+        }
+      ],
+      "recommendation": "Определить, возможна ли отмена, и устранить противоречие.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "FR-07 (allows 5-min cancellation) directly contradicts FR-08 (declares confirmation as irrevocable).",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": "Допускается ли отмена перевода в течение 5 минут или он становится безотзывным сразу после подтверждения?",
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строки 30–31 (ТЗ: Переводы по номеру телефона › 4. Функциональные требования)",
+        "строки 31–32 (ТЗ: Переводы по номеру телефона › 4. Функциональные требования)"
+      ]
+    },
+    {
+      "id": "D-012",
+      "scope": "requirement",
+      "requirements": [
+        "R-08"
+      ],
+      "criterion": "CMP",
+      "severity": "major",
+      "title": "Не описан механизм возврата средств",
+      "description": "Для межбанковских переводов (указанных в цели) отмена после подтверждения технически затруднена. Не указано, как возвращаются средства, если они уже ушли в другой банк.",
+      "evidence": [
+        {
+          "quote": "0031| FR-07. Отправитель может отменить перевод в течение 5 минут после подтверждения.",
+          "start": 30,
+          "end": 31,
+          "match": "fuzzy"
+        }
+      ],
+      "recommendation": "Описать процедуру возврата средств при отмене (холдирование на 5 минут или реверс транзакции).",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "The mechanism for returning funds in an interbank scenario after a 5-minute cancellation is not specified.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": "Как осуществляется возврат средств при отмене, если деньги уже отправлены в банк получателя?",
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строки 30–31 (ТЗ: Переводы по номеру телефона › 4. Функциональные требования)"
+      ]
+    },
+    {
+      "id": "D-013",
+      "scope": "requirement",
+      "requirements": [
+        "R-09",
+        "R-08"
+      ],
+      "criterion": "CNS",
+      "severity": "critical",
+      "title": "Противоречие возможности отмены",
+      "description": "Утверждение о безотзывности противоречит праву на отмену в течение 5 минут из FR-07.",
+      "evidence": [
+        {
+          "quote": "0032| FR-08. Подтверждённый перевод является безотзывным.",
+          "start": 31,
+          "end": 32,
+          "match": "fuzzy"
+        },
+        {
+          "quote": "0031| FR-07. Отправитель может отменить перевод в течение 5 минут после подтверждения.",
+          "start": 30,
+          "end": 31,
+          "match": "fuzzy"
+        }
+      ],
+      "recommendation": "Синхронизировать статус безотзывности с правилами отмены.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "This is a duplicate of the contradiction between FR-07 and FR-08 regarding transfer irrevocability.",
+      "duplicate_of": "D-011",
+      "severity_changed_by": [],
+      "question": null,
+      "repaired": "",
+      "counted": true,
+      "unique": false,
+      "locations": [
+        "строки 31–32 (ТЗ: Переводы по номеру телефона › 4. Функциональные требования)",
+        "строки 30–31 (ТЗ: Переводы по номеру телефона › 4. Функциональные требования)"
+      ]
+    },
+    {
+      "id": "D-014",
+      "scope": "requirement",
+      "requirements": [
+        "R-10"
+      ],
+      "criterion": "CMP",
+      "severity": "critical",
+      "title": "Не указано значение порога AML",
+      "description": "В тексте упоминается «порог», но его конкретное значение в тенге не определено, что делает требование неполным и нереализуемым.",
+      "evidence": [
+        {
+          "quote": "0033| FR-09. Переводы на сумму свыше порога проходят проверку AML-сервиса",
+          "start": 32,
+          "end": 33,
+          "match": "fuzzy"
+        }
+      ],
+      "recommendation": "Указать конкретную сумму (например, 500 000 ₸), при превышении которой включается проверка.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "The AML threshold in FR-09 is mentioned but not defined, making the check impossible to implement.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": "Какое числовое значение суммы является порогом для обязательной AML-проверки?",
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строки 32–33 (ТЗ: Переводы по номеру телефона › 4. Функциональные требования)"
+      ]
+    },
+    {
+      "id": "D-015",
+      "scope": "requirement",
+      "requirements": [
+        "R-10"
+      ],
+      "criterion": "UNA",
+      "severity": "minor",
+      "title": "Неопределённость термина «подозрение»",
+      "description": "Слово «подозрение» является субъективным. Требуется ссылка на конкретный статус или ответ от AML-сервиса.",
+      "evidence": [
+        {
+          "quote": "0033| при подозрении перевод блокируется.",
+          "start": 33,
+          "end": 33,
+          "match": "fuzzy"
+        }
+      ],
+      "recommendation": "Заменить на «при получении от AML-сервиса статуса REJECT...»",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "The word 'suspicion' is subjective; the requirement should refer to a specific status or response from the AML service.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": null,
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строка 33 (ТЗ: Переводы по номеру телефона › 4. Функциональные требования)"
+      ]
+    },
+    {
+      "id": "D-016",
+      "scope": "requirement",
+      "requirements": [
+        "R-11"
+      ],
+      "criterion": "SNG",
+      "severity": "minor",
+      "title": "Требование содержит две разные функции",
+      "description": "Уведомление отправителя и уведомление получателя — это два разных события в системе.",
+      "evidence": [
+        {
+          "quote": "0034| FR-10. Отправитель и получатель получают push-уведомление о результате перевода.",
+          "start": 33,
+          "end": 34,
+          "match": "fuzzy"
+        }
+      ],
+      "recommendation": "Разделить на FR-10.1 (отправитель) и FR-10.2 (получатель).",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "FR-10 combines notification requirements for two different actors (Sender and Recipient) into one statement.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": null,
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строки 33–34 (ТЗ: Переводы по номеру телефона › 4. Функциональные требования)"
+      ]
+    },
+    {
+      "id": "D-017",
+      "scope": "requirement",
+      "requirements": [
+        "R-11"
+      ],
+      "criterion": "CMP",
+      "severity": "major",
+      "title": "Не определен состав уведомления",
+      "description": "Не указано, какие данные (сумма, имя, дата) должны содержаться в тексте push-уведомления.",
+      "evidence": [
+        {
+          "quote": "0034| FR-10. Отправитель и получатель получают push-уведомление о результате перевода.",
+          "start": 33,
+          "end": 34,
+          "match": "fuzzy"
+        }
+      ],
+      "recommendation": "Добавить шаблоны текстов уведомлений для обеих сторон.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "The content and templates for the push notifications mentioned in FR-10 are not defined.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": "Какую информацию (сумма, ФИО отправителя, комментарий) должен содержать текст push-уведомления?",
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строки 33–34 (ТЗ: Переводы по номеру телефона › 4. Функциональные требования)"
+      ]
+    },
+    {
+      "id": "D-018",
+      "scope": "requirement",
+      "requirements": [
+        "R-12",
+        "R-04",
+        "R-26"
+      ],
+      "criterion": "CNS",
+      "severity": "critical",
+      "title": "Противоречие лимитов в разных частях ТЗ",
+      "description": "Лимит в 500 000 ₸ противоречит FR-03 (до 1 млн) и критерию приемки AC-02 (успешный перевод на 600к).",
+      "evidence": [
+        {
+          "quote": "0040| Разовый перевод | 500 000 ₸",
+          "start": 39,
+          "end": 40,
+          "match": "fuzzy"
+        },
+        {
+          "quote": "0027| FR-03. Отправитель вводит сумму от 100 до 1 000 000 ₸.",
+          "start": 26,
+          "end": 27,
+          "match": "fuzzy"
+        },
+        {
+          "quote": "0072| AC-02 | Перевод 600 000 ₸ | Перевод выполнен",
+          "start": 71,
+          "end": 72,
+          "match": "fuzzy"
+        }
+      ],
+      "recommendation": "Установить единое значение максимальной суммы перевода во всех разделах документа.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "This is a duplicate of the limit contradiction found in D-005 involving Table 5 and other sections.",
+      "duplicate_of": "D-005",
+      "severity_changed_by": [],
+      "question": "Каков актуальный лимит на разовый перевод: 500 000 или 1 000 000 тенге?",
+      "repaired": "",
+      "counted": true,
+      "unique": false,
+      "locations": [
+        "строки 39–40 (ТЗ: Переводы по номеру телефона › 5. Лимиты)",
+        "строки 26–27 (ТЗ: Переводы по номеру телефона › 4. Функциональные требования)",
+        "строки 71–72 (ТЗ: Переводы по номеру телефона › 8. Критерии приёмки)"
+      ]
+    },
+    {
+      "id": "D-019",
+      "scope": "requirement",
+      "requirements": [
+        "R-12"
+      ],
+      "criterion": "CNF",
+      "severity": "minor",
+      "title": "Отсутствие идентификатора",
+      "description": "Требование в таблице лимитов не имеет уникального ID (например, L-01).",
+      "evidence": [
+        {
+          "quote": "0040| Разовый перевод | 500 000 ₸",
+          "start": 39,
+          "end": 40,
+          "match": "fuzzy"
+        }
+      ],
+      "recommendation": "Присвоить ID всем строкам в таблице лимитов.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "The limit in row 0040 lacks a unique identifier for traceability as per standard documentation practices.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": null,
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строки 39–40 (ТЗ: Переводы по номеру телефона › 5. Лимиты)"
+      ]
+    },
+    {
+      "id": "D-020",
+      "scope": "requirement",
+      "requirements": [
+        "R-13"
+      ],
+      "criterion": "UNA",
+      "severity": "major",
+      "title": "Неопределенность периода «сутки»",
+      "description": "Неясно, считаются ли сутки как календарный день (00:00-23:59) или как скользящее окно 24 часа с момента первого перевода. Также не указан часовой пояс.",
+      "evidence": [
+        {
+          "quote": "0041| Переводы в сутки | 1 500 000 ₸",
+          "start": 40,
+          "end": 41,
+          "match": "fuzzy"
+        }
+      ],
+      "recommendation": "Уточнить: «в течение календарных суток (00:00–23:59 по времени г. Астана)».",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "The term 'per day' in Section 5 is ambiguous regarding the calculation method (sliding window vs. calendar day) and time zone.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": "Суточный лимит рассчитывается за календарные сутки или за последние 24 часа?",
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строки 40–41 (ТЗ: Переводы по номеру телефона › 5. Лимиты)"
+      ]
+    },
+    {
+      "id": "D-021",
+      "scope": "requirement",
+      "requirements": [
+        "R-13"
+      ],
+      "criterion": "CNF",
+      "severity": "minor",
+      "title": "Отсутствие идентификатора",
+      "description": "Требование не имеет уникального кода для трассировки.",
+      "evidence": [
+        {
+          "quote": "0041| Переводы в сутки | 1 500 000 ₸",
+          "start": 40,
+          "end": 41,
+          "match": "fuzzy"
+        }
+      ],
+      "recommendation": "Присвоить ID.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "The daily limit requirement in row 0041 lacks a unique identifier.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": null,
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строки 40–41 (ТЗ: Переводы по номеру телефона › 5. Лимиты)"
+      ]
+    },
+    {
+      "id": "D-022",
+      "scope": "requirement",
+      "requirements": [
+        "R-14"
+      ],
+      "criterion": "NEC",
+      "severity": "minor",
+      "title": "Избыточность требования",
+      "description": "Фраза «без ограничений» не несет функциональной нагрузки, если лимит не планируется.",
+      "evidence": [
+        {
+          "quote": "0042| Переводы в месяц | без ограничений",
+          "start": 41,
+          "end": 42,
+          "match": "fuzzy"
+        }
+      ],
+      "recommendation": "Либо удалить строку, либо заменить на конкретную сумму, если лимиты все же предполагаются.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "Specifying 'no limits' for a monthly period is redundant and provides no functional value.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": "Действительно ли для переводов по номеру телефона отсутствуют месячные лимиты (согласно требованиям регулятора)?",
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строки 41–42 (ТЗ: Переводы по номеру телефона › 5. Лимиты)"
+      ]
+    },
+    {
+      "id": "D-023",
+      "scope": "requirement",
+      "requirements": [
+        "R-14"
+      ],
+      "criterion": "CNF",
+      "severity": "minor",
+      "title": "Отсутствие идентификатора",
+      "description": "Требование не пронумеровано.",
+      "evidence": [
+        {
+          "quote": "0042| Переводы в месяц | без ограничений",
+          "start": 41,
+          "end": 42,
+          "match": "fuzzy"
+        }
+      ],
+      "recommendation": "Присвоить ID.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "The monthly limit row (0042) lacks a unique identifier.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": null,
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строки 41–42 (ТЗ: Переводы по номеру телефона › 5. Лимиты)"
+      ]
+    },
+    {
+      "id": "D-024",
+      "scope": "requirement",
+      "requirements": [
+        "R-15"
+      ],
+      "criterion": "UNA",
+      "severity": "major",
+      "title": "Не указан формат номера телефона",
+      "description": "Для строкового поля `phone` не задан стандарт (например, E.164), что приведёт к ошибкам при интеграции мобильного приложения и шлюза.",
+      "evidence": [
+        {
+          "quote": "0050| | `phone` | string | да | Номер телефона получателя |",
+          "start": 49,
+          "end": 50,
+          "match": "fuzzy"
+        }
+      ],
+      "recommendation": "Указать формат (например, +77001234567) и регулярное выражение для валидации.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "Отсутствие маски или формата для строкового поля phone (например, E.164) приведет к разной реализации валидации на фронтенде и бэкенде.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": "В каком формате API должен принимать номер телефона (наличие '+', количество цифр)?",
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строки 49–50 (6. API › POST /transfers)"
+      ]
+    },
+    {
+      "id": "D-025",
+      "scope": "requirement",
+      "requirements": [
+        "R-16",
+        "R-04",
+        "R-12"
+      ],
+      "criterion": "CNS",
+      "severity": "critical",
+      "title": "Противоречие лимитов в разных разделах",
+      "description": "В требованиях к вводу (FR-03) указан предел 1 000 000, а в таблице лимитов — 500 000. Разработчик API не знает, какое ограничение реализовывать.",
+      "evidence": [
+        {
+          "quote": "0027| * FR-03. Отправитель вводит сумму от 100 до 1 000 000 ₸.",
+          "start": 26,
+          "end": 27,
+          "match": "fuzzy"
+        },
+        {
+          "quote": "0040| | Разовый перевод | 500 000 ₸ |",
+          "start": 39,
+          "end": 40,
+          "match": "fuzzy"
+        }
+      ],
+      "recommendation": "Устранить противоречие, выбрав единый лимит для разового перевода.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "This is another duplicate of the limit contradiction, specifically focusing on the API and business rules discrepancy.",
+      "duplicate_of": "D-005",
+      "severity_changed_by": [],
+      "question": "Какова максимально допустимая сумма одного перевода: 500 000 или 1 000 000 тенге?",
+      "repaired": "",
+      "counted": true,
+      "unique": false,
+      "locations": [
+        "строки 26–27 (ТЗ: Переводы по номеру телефона › 4. Функциональные требования)",
+        "строки 39–40 (ТЗ: Переводы по номеру телефона › 5. Лимиты)"
+      ]
+    },
+    {
+      "id": "D-026",
+      "scope": "requirement",
+      "requirements": [
+        "R-17"
+      ],
+      "criterion": "CMP",
+      "severity": "minor",
+      "title": "Отсутствуют ограничения длины комментария",
+      "description": "Не указана максимальная длина строки `comment`, что может привести к ошибкам в базе данных или при передаче в другие системы (AML, уведомления).",
+      "evidence": [
+        {
+          "quote": "0052| | `comment` | string | нет | Комментарий к переводу |",
+          "start": 51,
+          "end": 52,
+          "match": "fuzzy"
+        }
+      ],
+      "recommendation": "Указать максимальную длину комментария (например, до 255 символов).",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "Для строкового поля comment не указана максимальная длина, что критично для проектирования схемы БД и интеграции с внешними сервисами уведомлений.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": null,
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строки 51–52 (6. API › POST /transfers)"
+      ]
+    },
+    {
+      "id": "D-027",
+      "scope": "requirement",
+      "requirements": [
+        "R-18"
+      ],
+      "criterion": "COR",
+      "severity": "minor",
+      "title": "Некорректный код успешного ответа для POST",
+      "description": "Для создания ресурса (перевода) согласно семантике HTTP предпочтительнее использовать код 201 Created вместо 200 OK.",
+      "evidence": [
+        {
+          "quote": "0056| 1. 200 — перевод создан.",
+          "start": 54,
+          "end": 56,
+          "match": "fuzzy"
+        }
+      ],
+      "recommendation": "Изменить код ответа на 201 и описать тело ответа (например, ID транзакции).",
+      "status": "confirmed",
+      "original_severity": "major",
+      "verify_note": "Использование кода 200 вместо 201 Created для метода POST, создающего транзакцию, является отступлением от общепринятых практик REST, но не блокирует разработку.",
+      "duplicate_of": null,
+      "severity_changed_by": [
+        "самопроверка"
+      ],
+      "question": "Должен ли API возвращать идентификатор созданного перевода в теле ответа?",
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строки 54–56 (6. API › POST /transfers)"
+      ]
+    },
+    {
+      "id": "D-028",
+      "scope": "requirement",
+      "requirements": [
+        "R-19"
+      ],
+      "criterion": "CMP",
+      "severity": "major",
+      "title": "Отсутствует структура ошибки 400",
+      "description": "Не описано тело ответа для ошибки 400. Клиенту API важно понимать, какой именно параметр (сумма, телефон) не прошел валидацию.",
+      "evidence": [
+        {
+          "quote": "0057| 2. 400 — ошибка в параметрах.",
+          "start": 56,
+          "end": 57,
+          "match": "fuzzy"
+        }
+      ],
+      "recommendation": "Добавить описание схемы объекта ошибки (например, code и message).",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "Отсутствие структуры ответа для ошибки 400 не позволяет фронтенду корректно обрабатывать и выводить пользователю информацию о том, какой именно параметр не прошел валидацию.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": "Какой формат сообщения об ошибке должен возвращаться для обработки на фронтенде?",
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строки 56–57 (6. API › POST /transfers)"
+      ]
+    },
+    {
+      "id": "D-029",
+      "scope": "requirement",
+      "requirements": [
+        "R-20"
+      ],
+      "criterion": "CMP",
+      "severity": "critical",
+      "title": "Не определены критерии дубликата для 409",
+      "description": "Для возврата кода 409 (Conflict) необходимо понимать, по каким полям определяется, что 'перевод уже создан'. Идемпотентность не описана.",
+      "evidence": [
+        {
+          "quote": "0058| 3. 409 — перевод уже создан.",
+          "start": 57,
+          "end": 58,
+          "match": "fuzzy"
+        }
+      ],
+      "recommendation": "Ввести заголовок Idempotency-Key или описать логику проверки дублей (одинаковый телефон и сумма за интервал времени).",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "Без описания логики определения дубликатов (идемпотентности) использование кода 409 невозможно реализовать корректно, что может привести к потере или дублированию платежей.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": "По какому уникальному признаку система должна определять, что перевод уже был создан ранее?",
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строки 57–58 (6. API › POST /transfers)"
+      ]
+    },
+    {
+      "id": "D-030",
+      "scope": "requirement",
+      "requirements": [
+        "R-21"
+      ],
+      "criterion": "CMP",
+      "severity": "minor",
+      "title": "Не описан формат системной ошибки",
+      "description": "Отсутствует описание структуры ответа при 500 ошибке, что затрудняет отладку и логирование.",
+      "evidence": [
+        {
+          "quote": "0059| 4. 500 — внутренняя ошибка.",
+          "start": 58,
+          "end": 59,
+          "match": "fuzzy"
+        }
+      ],
+      "recommendation": "Указать стандартный формат системной ошибки.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "Не специфицирован формат ответа для серверных ошибок, что затрудняет унификацию обработки исключений в мобильном приложении.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": null,
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строки 58–59 (6. API › POST /transfers)"
+      ]
+    },
+    {
+      "id": "D-031",
+      "scope": "requirement",
+      "requirements": [
+        "R-22"
+      ],
+      "criterion": "UNA",
+      "severity": "critical",
+      "title": "Использование субъективных понятий",
+      "description": "Слова «быстро» и «надёжно» не имеют технического определения, что делает требование субъективным и допускает разные толкования.",
+      "evidence": [
+        {
+          "quote": "Система должна работать быстро и надёжно.",
+          "start": 63,
+          "end": 63,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Указать конкретные метрики производительности (например, время отклика) и надежности (например, среднее время наработки на отказ).",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "NFR-01 uses subjective terms 'fast' and 'reliable' without quantitative metrics, making it unverifiable.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": "Какие конкретные показатели времени отклика (в миллисекундах) и вероятности отказа являются допустимыми?",
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строка 63 (ТЗ: Переводы по номеру телефона › 7. Нефункциональные требования)"
+      ]
+    },
+    {
+      "id": "D-032",
+      "scope": "requirement",
+      "requirements": [
+        "R-22"
+      ],
+      "criterion": "SNG",
+      "severity": "minor",
+      "title": "Смешение разных характеристик качества",
+      "description": "В одном пункте объединены требования к производительности («быстро») и надежности («надёжно»), что нарушает атомарность.",
+      "evidence": [
+        {
+          "quote": "быстро и надёжно",
+          "start": 63,
+          "end": 63,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Разделить на два отдельных требования: NFR-01.1 для быстродействия и NFR-01.2 для надежности.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "NFR-01 mixes performance (speed) and reliability in a single requirement statement.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": null,
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строка 63 (ТЗ: Переводы по номеру телефона › 7. Нефункциональные требования)"
+      ]
+    },
+    {
+      "id": "D-033",
+      "scope": "requirement",
+      "requirements": [
+        "R-22"
+      ],
+      "criterion": "VER",
+      "severity": "critical",
+      "title": "Требование непроверяемо",
+      "description": "Без количественных показателей невозможно объективно доказать выполнение требования в ходе тестирования.",
+      "evidence": [
+        {
+          "quote": "Система должна работать быстро и надёжно.",
+          "start": 63,
+          "end": 63,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Переформулировать требование с использованием измеримых величин.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "This is a duplicate highlighting the lack of verifiability due to qualitative language in NFR-01.",
+      "duplicate_of": "D-031",
+      "severity_changed_by": [],
+      "question": null,
+      "repaired": "",
+      "counted": true,
+      "unique": false,
+      "locations": [
+        "строка 63 (ТЗ: Переводы по номеру телефона › 7. Нефункциональные требования)"
+      ]
+    },
+    {
+      "id": "D-034",
+      "scope": "requirement",
+      "requirements": [
+        "R-23"
+      ],
+      "criterion": "CMP",
+      "severity": "major",
+      "title": "Не указан отчетный период",
+      "description": "Показатель доступности 99,9% не имеет смысла без указания периода (месяц, квартал, год), за который он рассчитывается.",
+      "evidence": [
+        {
+          "quote": "Доступность сервиса — 99,9%.",
+          "start": 64,
+          "end": 64,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Уточнить отчетный период для расчета доступности.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "SLA 99,9% не является проверяемым требованием без указания окна мониторинга (месяц, год) и регламента учета плановых работ.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": "За какой период времени должна рассчитываться доступность 99,9% (например, за календарный месяц)?",
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строка 64 (ТЗ: Переводы по номеру телефона › 7. Нефункциональные требования)"
+      ]
+    },
+    {
+      "id": "D-035",
+      "scope": "requirement",
+      "requirements": [
+        "R-24"
+      ],
+      "criterion": "UNA",
+      "severity": "major",
+      "title": "Неопределенность понятия защиты данных",
+      "description": "Термин «защищены» слишком широк. Неясно, какие именно меры (шифрование, маскирование, разграничение доступа) и стандарты должны применяться.",
+      "evidence": [
+        {
+          "quote": "Персональные данные защищены.",
+          "start": 65,
+          "end": 65,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Указать соответствие конкретному стандарту или закону (например, Закон о ПДн) или перечислить методы защиты.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "Требование «защищены» слишком абстрактно и не содержит ссылок на стандарты (PCI DSS, локальные законы о ПДн) или конкретные методы (шифрование, токенизация).",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": "Каким конкретным стандартам или нормативным актам (например, 152-ФЗ или аналогичным) должна соответствовать защита персональных данных?",
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строка 65 (ТЗ: Переводы по номеру телефона › 7. Нефункциональные требования)"
+      ]
+    },
+    {
+      "id": "D-036",
+      "scope": "requirement",
+      "requirements": [
+        "R-26",
+        "R-12",
+        "R-04"
+      ],
+      "criterion": "CNS",
+      "severity": "critical",
+      "title": "Противоречие лимитам системы",
+      "description": "Критерий приемки AC-02 ожидает успешного выполнения перевода на 600 000 ₸, что противоречит таблице лимитов, где разовый лимит установлен в 500 000 ₸.",
+      "evidence": [
+        {
+          "quote": "AC-02 | Перевод 600 000 ₸ | Перевод выполнен",
+          "start": 72,
+          "end": 72,
+          "match": "exact"
+        },
+        {
+          "quote": "Разовый перевод | 500 000 ₸",
+          "start": 40,
+          "end": 40,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Привести в соответствие лимит в таблице (раздел 5), диапазон в FR-03 и сумму в AC-02.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "Duplicate of the limit contradiction between AC-02 (600k) and Table 5 (500k).",
+      "duplicate_of": "D-005",
+      "severity_changed_by": [],
+      "question": "Какое значение является верным для максимального разового перевода: 500 000 ₸ или 1 000 000 ₸?",
+      "repaired": "",
+      "counted": true,
+      "unique": false,
+      "locations": [
+        "строка 72 (ТЗ: Переводы по номеру телефона › 8. Критерии приёмки)",
+        "строка 40 (ТЗ: Переводы по номеру телефона › 5. Лимиты)"
+      ]
+    },
+    {
+      "id": "D-037",
+      "scope": "requirement",
+      "requirements": [
+        "R-27",
+        "R-07"
+      ],
+      "criterion": "CMP",
+      "severity": "major",
+      "title": "Неполнота логики повторов",
+      "description": "Не указано количество попыток, интервал между ними и действия системы при окончательной неудаче. Это делает поведение системы неопределенным.",
+      "evidence": [
+        {
+          "quote": "Банк получателя недоступен | Перевод повторяется",
+          "start": 73,
+          "end": 73,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Уточнить параметры повторных попыток (количество, задержка).",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "Duplicate of the lack of retry policy details already noted for FR-06.",
+      "duplicate_of": "D-009",
+      "severity_changed_by": [],
+      "question": "Сколько раз и с каким интервалом система должна пытаться повторить перевод при недоступности банка-получателя?",
+      "repaired": "",
+      "counted": true,
+      "unique": false,
+      "locations": [
+        "строка 73 (ТЗ: Переводы по номеру телефона › 8. Критерии приёмки)"
+      ]
+    },
+    {
+      "id": "D-038",
+      "scope": "set",
+      "requirements": [
+        "R-04",
+        "R-12",
+        "R-26"
+      ],
+      "criterion": "S-CNS",
+      "severity": "critical",
+      "title": "Противоречие в лимитах операций",
+      "description": "В разных разделах документа указаны три разных значения для максимальной суммы перевода, что делает невозможным корректную реализацию контроля лимитов.",
+      "evidence": [
+        {
+          "quote": "Отправитель вводит сумму от 100 до 1 000 000 ₸.",
+          "start": 27,
+          "end": 27,
+          "match": "exact"
+        },
+        {
+          "quote": "Разовый перевод | 500 000 ₸ |",
+          "start": 40,
+          "end": 40,
+          "match": "exact"
+        },
+        {
+          "quote": "AC-02 | Перевод 600 000 ₸ | Перевод выполнен |",
+          "start": 72,
+          "end": 72,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Установить единое значение максимального разового лимита во всех разделах (FR, Таблица лимитов, AC).",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "This is a summary of the limit inconsistencies across the document, already covered in D-005.",
+      "duplicate_of": "D-005",
+      "severity_changed_by": [],
+      "question": "Какое значение является верным для максимального разового перевода: 500 000, 600 000 или 1 000 000 тенге?",
+      "repaired": "",
+      "counted": true,
+      "unique": false,
+      "locations": [
+        "строка 27 (ТЗ: Переводы по номеру телефона › 4. Функциональные требования)",
+        "строка 40 (ТЗ: Переводы по номеру телефона › 5. Лимиты)",
+        "строка 72 (ТЗ: Переводы по номеру телефона › 8. Критерии приёмки)"
+      ]
+    },
+    {
+      "id": "D-039",
+      "scope": "set",
+      "requirements": [
+        "R-08",
+        "R-09",
+        "R-07"
+      ],
+      "criterion": "S-FEA",
+      "severity": "critical",
+      "title": "Конфликт механизмов отмены и безотзывности",
+      "description": "Требование о возможности отмены перевода в течение 5 минут прямо противоречит условию безотзывности подтверждённого платежа и логике быстрого зачисления. В межбанковских переводах после зачисления средств отзыв в одностороннем порядке невозможен.",
+      "evidence": [
+        {
+          "quote": "Отправитель может отменить перевод в течение 5 минут после подтверждения.",
+          "start": 31,
+          "end": 31,
+          "match": "exact"
+        },
+        {
+          "quote": "Подтверждённый перевод является безотзывным.",
+          "start": 32,
+          "end": 32,
+          "match": "exact"
+        },
+        {
+          "quote": "Перевод зачисляется получателю быстро.",
+          "start": 30,
+          "end": 30,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Удалить требование FR-07 об отмене или пересмотреть механизм (например, сделать отложенное зачисление, что противоречит целям бизнеса).",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "Duplicate of the logical conflict between cancellation, irrevocability, and fast processing.",
+      "duplicate_of": "D-011",
+      "severity_changed_by": [],
+      "question": "Как должна работать отмена перевода, если средства уже зачислены получателю в другой банк и платеж признан безотзывным?",
+      "repaired": "",
+      "counted": true,
+      "unique": false,
+      "locations": [
+        "строка 31 (ТЗ: Переводы по номеру телефона › 4. Функциональные требования)",
+        "строка 32 (ТЗ: Переводы по номеру телефона › 4. Функциональные требования)",
+        "строка 30 (ТЗ: Переводы по номеру телефона › 4. Функциональные требования)"
+      ]
+    },
+    {
+      "id": "D-040",
+      "scope": "set",
+      "requirements": [
+        "R-03",
+        "R-06"
+      ],
+      "criterion": "S-CMP",
+      "severity": "major",
+      "title": "Неполнота спецификации API",
+      "description": "Описан только один метод POST /transfers, который, судя по полям, инициирует перевод. Отсутствуют методы для получения данных получателя (FR-02), подтверждения кодом/биометрией (FR-05) и отмены (FR-07).",
+      "evidence": [
+        {
+          "quote": "Система находит банк получателя и показывает имя получателя в формате «Имя О.».",
+          "start": 26,
+          "end": 26,
+          "match": "exact"
+        },
+        {
+          "quote": "Перевод подтверждается одноразовым кодом из SMS или биометрией",
+          "start": 29,
+          "end": 29,
+          "match": "exact"
+        },
+        {
+          "quote": "POST /transfers",
+          "start": 46,
+          "end": 46,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Добавить в раздел 6 описание методов GET /recipient (для поиска) и POST /transfers/{id}/confirm (для ввода кода).",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "The API section is incomplete as it lacks methods for recipient search and transfer confirmation described in functional requirements.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": "Какие API-методы должны использоваться для отображения имени получателя перед переводом и для передачи кода подтверждения?",
+      "repaired": "",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строка 26 (ТЗ: Переводы по номеру телефона › 4. Функциональные требования)",
+        "строка 29 (ТЗ: Переводы по номеру телефона › 4. Функциональные требования)",
+        "строка 46 (6. API › POST /transfers)"
+      ]
+    },
+    {
+      "id": "D-041",
+      "scope": "set",
+      "requirements": [
+        "R-22",
+        "R-07",
+        "R-06"
+      ],
+      "criterion": "S-VAL",
+      "severity": "minor",
+      "title": "Непроверяемые (субъективные) формулировки",
+      "description": "Требования содержат качественные прилагательные без количественных показателей, что делает невозможным проведение объективного приёмочного тестирования.",
+      "evidence": [
+        {
+          "quote": "Система должна работать быстро и надёжно.",
+          "start": 63,
+          "end": 63,
+          "match": "exact"
+        },
+        {
+          "quote": "Перевод зачисляется получателю быстро.",
+          "start": 30,
+          "end": 30,
+          "match": "exact"
+        },
+        {
+          "quote": "биометрией по возможности.",
+          "start": 29,
+          "end": 29,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Заменить качественные определения на числовые (например, время зачисления < 15 сек). Определить условия, при которых биометрия обязательна или невозможна.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "This duplicate notes subjective terms across several requirements (NFR-01, FR-06, FR-05) affecting validation.",
+      "duplicate_of": "D-031",
+      "severity_changed_by": [],
+      "question": "Какие конкретные временные рамки подразумеваются под термином «быстро» для зачисления и отклика системы?",
+      "repaired": "",
+      "counted": true,
+      "unique": false,
+      "locations": [
+        "строка 63 (ТЗ: Переводы по номеру телефона › 7. Нефункциональные требования)",
+        "строка 30 (ТЗ: Переводы по номеру телефона › 4. Функциональные требования)",
+        "строка 29 (ТЗ: Переводы по номеру телефона › 4. Функциональные требования)"
+      ]
+    },
+    {
+      "id": "D-042",
+      "scope": "set",
+      "requirements": [],
+      "criterion": "S-CMH",
+      "severity": "minor",
+      "title": "Понятность: Используются неопределённые формулировки («и т.д.» в FR-04, «по возможности» в FR-05), затрудняющие понимание логики.",
+      "description": "Используются неопределённые формулировки («и т.д.» в FR-04, «по возможности» в FR-05), затрудняющие понимание логики.",
+      "evidence": [
+        {
+          "quote": "Перед подтверждением система показывает сумму, комиссию, имя получателя и т.д.",
+          "start": 28,
+          "end": 28,
+          "match": "exact"
+        },
+        {
+          "quote": "Перевод подтверждается одноразовым кодом из SMS или биометрией по возможности.",
+          "start": 29,
+          "end": 29,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Устранить неоднозначные термины и сокращения: дать определения или глоссарий.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "Фразы «и т.д.» в FR-04 и «по возможности» в FR-05 создают неопределенность объема реализации для разработчика и покрытия тестами.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": null,
+      "repaired": "замечание построено из оценки критерия набора; цитата добавлена контролем качества",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строка 28 (ТЗ: Переводы по номеру телефона › 4. Функциональные требования)",
+        "строка 29 (ТЗ: Переводы по номеру телефона › 4. Функциональные требования)"
+      ]
+    },
+    {
+      "id": "D-043",
+      "scope": "set",
+      "requirements": [],
+      "criterion": "S-RNK",
+      "severity": "minor",
+      "title": "Ранжирование: В документе отсутствует ранжирование требований по приоритету или стабильности (IEEE 830 §4.3.5).",
+      "description": "В документе отсутствует ранжирование требований по приоритету или стабильности (IEEE 830 §4.3.5).",
+      "evidence": [
+        {
+          "quote": "4. Функциональные требования",
+          "start": 23,
+          "end": 23,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Указать приоритет и стабильность для каждого требования.",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "В документе не указаны приоритеты требований, что затрудняет планирование реализации (MVP vs Full) и управление рисками.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": null,
+      "repaired": "замечание построено из оценки критерия набора; цитата добавлена контролем качества",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строка 23 (ТЗ: Переводы по номеру телефона › 4. Функциональные требования)"
+      ]
+    },
+    {
+      "id": "D-044",
+      "scope": "set",
+      "requirements": [],
+      "criterion": "S-MOD",
+      "severity": "minor",
+      "title": "Модифицируемость: Структура документа логична, но дублирование данных о лимитах привело к противоречиям (FR-03 и раздел 5).",
+      "description": "Структура документа логична, но дублирование данных о лимитах привело к противоречиям (FR-03 и раздел 5).",
+      "evidence": [
+        {
+          "quote": "Отправитель вводит сумму от 100 до 1 000 000 ₸.",
+          "start": 27,
+          "end": 27,
+          "match": "exact"
+        },
+        {
+          "quote": "Разовый перевод | 500 000 ₸",
+          "start": 40,
+          "end": 40,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Устранить дублирование и вести версии документа, чтобы изменения вносились в одном месте.",
+      "status": "confirmed",
+      "original_severity": "minor",
+      "verify_note": "В документе есть прямое противоречие: FR-03 ограничивает сумму 1 000 000 ₸, а в разделе 5 лимит на разовый перевод указан как 500 000 ₸.",
+      "duplicate_of": null,
+      "severity_changed_by": [
+        "самопроверка",
+        "политика серьёзности"
+      ],
+      "question": null,
+      "repaired": "замечание построено из оценки критерия набора; цитата добавлена контролем качества",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строка 27 (ТЗ: Переводы по номеру телефона › 4. Функциональные требования)",
+        "строка 40 (ТЗ: Переводы по номеру телефона › 5. Лимиты)"
+      ]
+    },
+    {
+      "id": "D-045",
+      "scope": "set",
+      "requirements": [],
+      "criterion": "S-TRC",
+      "severity": "major",
+      "title": "Трассируемость набора: Спецификация API (раздел 6) не покрывает шаги подтверждения и проверки AML, описанные в функциональных требованиях (FR-04, FR-05, FR-09).",
+      "description": "Спецификация API (раздел 6) не покрывает шаги подтверждения и проверки AML, описанные в функциональных требованиях (FR-04, FR-05, FR-09).",
+      "evidence": [
+        {
+          "quote": "6. API",
+          "start": 44,
+          "end": 44,
+          "match": "exact"
+        },
+        {
+          "quote": "FR-09. Переводы на сумму свыше порога проходят проверку AML-сервиса; при подозрении перевод блокируется.",
+          "start": 33,
+          "end": 33,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Связать требования с целями и критериями приёмки уникальными идентификаторами.",
+      "status": "confirmed",
+      "original_severity": "minor",
+      "verify_note": "Раздел API описывает только создание перевода, игнорируя описанные в FR-02, FR-04, FR-05 и FR-09 этапы поиска получателя, получения комиссии и ввода кода подтверждения.",
+      "duplicate_of": null,
+      "severity_changed_by": [
+        "самопроверка"
+      ],
+      "question": null,
+      "repaired": "замечание построено из оценки критерия набора; цитата добавлена контролем качества",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строка 44 (ТЗ: Переводы по номеру телефона › 6. API)",
+        "строка 33 (ТЗ: Переводы по номеру телефона › 4. Функциональные требования)"
+      ]
+    },
+    {
+      "id": "D-046",
+      "scope": "set",
+      "requirements": [],
+      "criterion": "S-CMP",
+      "severity": "major",
+      "title": "Неполные нефункциональные требования: производительность, надёжность и доступность, безопасность, удобство и доступность ui и др.",
+      "description": "Производительность — не описано: Требование «быстро» в NFR-01 не является измеримым. Отсутствуют показатели времени отклика API и пропускной способности. Evidence: строка 63.; Надёжность и доступность — частично: Указан коэффициент доступности 99,9% и требование о повторе (FR-06). Нет данных о RTO/RPO и поведении при отказе БД. Evidence: строки 30, 64.; Безопасность — частично: Упомянуты AML-проверка, SMS/биометрия и защита ПД. Нет требований к шифрованию, хранению токенов и защите API. Evidence: строки 29, 33, 65.; Удобство и доступность UI — частично: Описан формат отображения имени (FR-02) и уведомления (FR-10). Нет требований к текстам ошибок и доступности. Evidence: строки 26, 34.; Сопровождаемость и эксплуатация — не описано: Требования к логированию, мониторингу и диагностике переводов (необходимы для поддержки) отсутствуют.; Совместимость и интерфейсы — частично: Перечислены затронутые системы, но не специфицированы протоколы взаимодействия с AML-сервисом и платёжным шлюзом. Evidence: строка 10.; Данные и соответствие нормам — частично: Упомянуты требования AML и защита персональных данных, но нет ссылок на конкретные законы (например, 152-ФЗ или аналоги). Evidence: строки 33, 65.",
+      "evidence": [
+        {
+          "quote": "NFR-01. Система должна работать быстро и надёжно.",
+          "start": 63,
+          "end": 63,
+          "match": "exact"
+        }
+      ],
+      "recommendation": "Добавить измеримые нефункциональные требования по категориям: производительность, надёжность и доступность, безопасность, удобство и доступность ui, сопровождаемость и эксплуатация, совместимость и интерфейсы, данные и соответствие нормам (значения и способ проверки задаёт автор).",
+      "status": "confirmed",
+      "original_severity": null,
+      "verify_note": "Набор требований не полон в части системных характеристик: отсутствуют требования к безопасности API, логированию транзакций и времени отклика систем.",
+      "duplicate_of": null,
+      "severity_changed_by": [],
+      "question": null,
+      "repaired": "замечание построено из матрицы покрытия НФТ; цитата добавлена контролем качества",
+      "counted": true,
+      "unique": true,
+      "locations": [
+        "строка 63 (ТЗ: Переводы по номеру телефона › 7. Нефункциональные требования)"
+      ]
+    }
+  ],
+  "set_assessment": [
+    {
+      "criterion": "S-CMP",
+      "status": "issue",
+      "comment": "Набор неполон: отсутствуют сценарии обработки ошибок (недостаточно средств, неверный номер), не определены пороги AML (FR-09) и тарифы (FR-03)."
+    },
+    {
+      "criterion": "S-CNS",
+      "status": "issue",
+      "comment": "Обнаружены критические противоречия в лимитах (FR-03, разд. 5, AC-02) и политике отмены (FR-07 vs FR-08)."
+    },
+    {
+      "criterion": "S-FEA",
+      "status": "issue",
+      "comment": "Требование FR-07 об отмене в течение 5 минут технически конфликтует с мгновенным зачислением (FR-06) и безотзывностью (FR-08)."
+    },
+    {
+      "criterion": "S-CMH",
+      "status": "issue",
+      "comment": "Используются неопределённые формулировки («и т.д.» в FR-04, «по возможности» в FR-05), затрудняющие понимание логики."
+    },
+    {
+      "criterion": "S-VAL",
+      "status": "issue",
+      "comment": "Большинство NFR не поддаются проверке из-за отсутствия метрик (NFR-01, FR-06). Критерий AC-02 противоречит разделу 5."
+    },
+    {
+      "criterion": "S-RNK",
+      "status": "issue",
+      "comment": "В документе отсутствует ранжирование требований по приоритету или стабильности (IEEE 830 §4.3.5)."
+    },
+    {
+      "criterion": "S-MOD",
+      "status": "issue",
+      "comment": "Структура документа логична, но дублирование данных о лимитах привело к противоречиям (FR-03 и раздел 5)."
+    },
+    {
+      "criterion": "S-TRC",
+      "status": "issue",
+      "comment": "Спецификация API (раздел 6) не покрывает шаги подтверждения и проверки AML, описанные в функциональных требованиях (FR-04, FR-05, FR-09)."
+    }
+  ],
+  "nfr_coverage": [
+    {
+      "category": "performance",
+      "status": "missing",
+      "comment": "Требование «быстро» в NFR-01 не является измеримым. Отсутствуют показатели времени отклика API и пропускной способности. Evidence: строка 63.",
+      "evidence": []
+    },
+    {
+      "category": "reliability",
+      "status": "partial",
+      "comment": "Указан коэффициент доступности 99,9% и требование о повторе (FR-06). Нет данных о RTO/RPO и поведении при отказе БД. Evidence: строки 30, 64.",
+      "evidence": []
+    },
+    {
+      "category": "security",
+      "status": "partial",
+      "comment": "Упомянуты AML-проверка, SMS/биометрия и защита ПД. Нет требований к шифрованию, хранению токенов и защите API. Evidence: строки 29, 33, 65.",
+      "evidence": []
+    },
+    {
+      "category": "usability",
+      "status": "partial",
+      "comment": "Описан формат отображения имени (FR-02) и уведомления (FR-10). Нет требований к текстам ошибок и доступности. Evidence: строки 26, 34.",
+      "evidence": []
+    },
+    {
+      "category": "maintainability",
+      "status": "missing",
+      "comment": "Требования к логированию, мониторингу и диагностике переводов (необходимы для поддержки) отсутствуют.",
+      "evidence": []
+    },
+    {
+      "category": "compatibility",
+      "status": "partial",
+      "comment": "Перечислены затронутые системы, но не специфицированы протоколы взаимодействия с AML-сервисом и платёжным шлюзом. Evidence: строка 10.",
+      "evidence": []
+    },
+    {
+      "category": "portability",
+      "status": "na",
+      "comment": "Для данного типа банковского сервиса переносимость не является критичной на этапе ТЗ.",
+      "evidence": []
+    },
+    {
+      "category": "compliance",
+      "status": "partial",
+      "comment": "Упомянуты требования AML и защита персональных данных, но нет ссылок на конкретные законы (например, 152-ФЗ или аналоги). Evidence: строки 33, 65.",
+      "evidence": []
+    }
+  ],
+  "assessment_score": {
+    "score": 55,
+    "grade": "F",
+    "requirements_avg": 75.9,
+    "set_penalty": 21,
+    "sections": [
+      {
+        "name": "2. Цель",
+        "requirements": 1,
+        "with_defects": 1,
+        "severities": {
+          "critical": 0,
+          "major": 1,
+          "minor": 2
+        },
+        "score": 75,
+        "grade": "C"
+      },
+      {
+        "name": "4. Функциональные требования",
+        "requirements": 10,
+        "with_defects": 9,
+        "severities": {
+          "critical": 5,
+          "major": 5,
+          "minor": 4
+        },
+        "score": 69,
+        "grade": "D"
+      },
+      {
+        "name": "5. Лимиты",
+        "requirements": 3,
+        "with_defects": 3,
+        "severities": {
+          "critical": 1,
+          "major": 1,
+          "minor": 4
+        },
+        "score": 69,
+        "grade": "D"
+      },
+      {
+        "name": "6. API",
+        "requirements": 7,
+        "with_defects": 7,
+        "severities": {
+          "critical": 2,
+          "major": 2,
+          "minor": 3
+        },
+        "score": 69,
+        "grade": "D"
+      },
+      {
+        "name": "7. Нефункциональные требования",
+        "requirements": 3,
+        "with_defects": 3,
+        "severities": {
+          "critical": 2,
+          "major": 2,
+          "minor": 1
+        },
+        "score": 69,
+        "grade": "D"
+      },
+      {
+        "name": "8. Критерии приёмки",
+        "requirements": 3,
+        "with_defects": 2,
+        "severities": {
+          "critical": 1,
+          "major": 1,
+          "minor": 0
+        },
+        "score": 69,
+        "grade": "D"
+      }
+    ]
+  },
+  "verdict": {
+    "dev": "Нет",
+    "test": "Нет",
+    "summary": "Документ «ТЗ: Переводы по номеру телефона» находится в неудовлетворительном состоянии и содержит критические дефекты в разделах лимитов (FR-03, AC-02), правил отмены (FR-07, FR-08) и спецификации API. Набор требований неполный, противоречивый и не содержит необходимых метрик для нефункциональных требований (NFR-01, FR-06). Начинать разработку и проектирование тестов в текущем виде нельзя.",
+    "dev_rationale": "Разработку начинать нельзя, так как в требованиях заложены прямые технические противоречия и неполнота (D-005, D-011), отсутствуют важные методы API для подтверждения и проверки AML (D-040), а также не определены ключевые алгоритмы обработки ошибок и дубликатов (D-029).",
+    "test_rationale": "Проектировать тесты невозможно из-за отсутствия измеримых метрик в нефункциональных требованиях (D-031, D-034), использования субъективных формулировок и неполноты критериев приемки (D-003, D-020, D-024).",
+    "top_fixes": [
+      {
+        "action": "Устранить противоречия в лимитах сумм между FR-03, таблицей лимитов и AC-02, приведя их к единому значению.",
+        "finding_ids": [
+          "D-005"
+        ]
+      },
+      {
+        "action": "Разрешить противоречие в политике отмены переводов между требованиями FR-07 и FR-08 и описать точный механизм возврата средств.",
+        "finding_ids": [
+          "D-011",
+          "D-012"
+        ]
+      },
+      {
+        "action": "Дополнить спецификацию API (раздел 6) недостающими методами для поиска получателей, подтверждения переводов и проверки AML.",
+        "finding_ids": [
+          "D-040",
+          "D-045"
+        ]
+      },
+      {
+        "action": "Конкретизировать порог AML в требовании R-10, указав фиксированную сумму для запуска проверки.",
+        "finding_ids": [
+          "D-014"
+        ]
+      },
+      {
+        "action": "Определить критерии дубликатов для обработки ошибки 409, добавив использование Idempotency-Key.",
+        "finding_ids": [
+          "D-029"
+        ]
+      },
+      {
+        "action": "Заменить субъективные и неполные формулировки в нефункциональных требованиях на измеримые метрики производительности, надежности и доступности.",
+        "finding_ids": [
+          "D-031",
+          "D-034",
+          "D-046"
+        ]
+      }
+    ],
+    "generated_by": "llm"
+  },
+  "questions": [
+    {
+      "id": "Q-01",
+      "priority": "blocker",
+      "topic": "nfr",
+      "question": "Каковы измеримые показатели производительности для API и зачисления средств?",
+      "options": [
+        "Время отклика API < 500 мс, зачисление < 10 секунд",
+        "Время отклика API < 2 сек, зачисление < 1 минуты",
+        "Согласно общим стандартам банка для платежных операций"
+      ],
+      "default": "Время отклика API < 500 мс в 95-м перцентиле, зачисление средств < 15 секунд",
+      "why": "Субъективные термины «быстро» и «надежно» невозможно протестировать и гарантировать в SLA.",
+      "finding_ids": [
+        "D-031",
+        "D-001",
+        "D-046"
+      ],
+      "requirement_ids": [
+        "R-01",
+        "R-07",
+        "R-22"
+      ],
+      "source": "agent"
+    },
+    {
+      "id": "Q-02",
+      "priority": "blocker",
+      "topic": "business_rules",
+      "question": "Какое значение является истинным лимитом для разового перевода?",
+      "options": [
+        "500 000 ₸ (согласно таблице лимитов)",
+        "600 000 ₸ (согласно критерию AC-02)",
+        "1 000 000 ₸ (согласно требованию FR-03)"
+      ],
+      "default": "500 000 ₸, так как это значение указано в специализированном разделе «Лимиты»; FR-03 и AC-02 необходимо скорректировать",
+      "why": "Противоречие блокирует разработку валидаций на фронтенде и бэкенде, а также делает невозможным прохождение приемочных тестов.",
+      "finding_ids": [
+        "D-005"
+      ],
+      "requirement_ids": [
+        "R-04",
+        "R-12",
+        "R-26"
+      ],
+      "source": "agent"
+    },
+    {
+      "id": "Q-03",
+      "priority": "blocker",
+      "topic": "business_rules",
+      "question": "Какова итоговая логика возможности отмены подтвержденного перевода?",
+      "options": [
+        "Перевод безотзывный сразу после подтверждения (FR-08)",
+        "Допускается отмена в течение 5 минут (FR-07)",
+        "Отмена возможна только до момента зачисления средств в банк-получатель"
+      ],
+      "default": "Перевод безотзывный (FR-08), так как для межбанковских переводов по номеру телефона мгновенность исключает техническую возможность отмены пользователем; FR-07 удалить",
+      "why": "Прямое противоречие между требованиями делает невозможным проектирование статусной модели перевода.",
+      "finding_ids": [
+        "D-011",
+        "D-012"
+      ],
+      "requirement_ids": [
+        "R-08",
+        "R-09"
+      ],
+      "source": "agent"
+    },
+    {
+      "id": "Q-04",
+      "priority": "blocker",
+      "topic": "business_rules",
+      "question": "Какое числовое значение суммы является порогом для обязательной AML-проверки?",
+      "options": [
+        "от 50 000 ₸",
+        "от 500 000 ₸",
+        "все переводы без исключения"
+      ],
+      "default": "500 000 ₸ — для синхронизации с минимальным разовым лимитом, требующим повышенного контроля",
+      "why": "Без конкретного порога невозможно реализовать автоматическое ответвление процесса на проверку в AML-сервис.",
+      "finding_ids": [
+        "D-014"
+      ],
+      "requirement_ids": [
+        "R-10"
+      ],
+      "source": "agent"
+    },
+    {
+      "id": "Q-05",
+      "priority": "blocker",
+      "topic": "api",
+      "question": "По каким полям система должна определять дубликат перевода для возврата ошибки 409?",
+      "options": [
+        "phone + amount + sender_id в интервале 5 минут",
+        "уникальный idempotency-key в заголовке запроса",
+        "phone + comment"
+      ],
+      "default": "Использовать заголовок X-Idempotency-Key; это стандарт индустрии для обеспечения точности финансовых операций",
+      "why": "Без критериев уникальности невозможно реализовать защиту от повторных списаний при сетевых сбоях.",
+      "finding_ids": [
+        "D-029"
+      ],
+      "requirement_ids": [
+        "R-20"
+      ],
+      "source": "agent"
+    },
+    {
+      "id": "Q-06",
+      "priority": "blocker",
+      "topic": "api",
+      "question": "Какие API-методы должны обеспечивать поиск получателя и подтверждение операции?",
+      "options": [
+        "Добавить GET /accounts/info (поиск) и POST /transfers/{id}/confirm (подтверждение)",
+        "Расширить POST /transfers для выполнения всех шагов (не рекомендуется)",
+        "Использовать внешние сервисы без описания в данном ТЗ"
+      ],
+      "default": "Добавить спецификации методов для поиска данных получателя (FR-02) и передачи кода подтверждения/биометрии (FR-05)",
+      "why": "Текущая спецификация API описывает только создание перевода, что недостаточно для реализации всего функционального цикла.",
+      "finding_ids": [
+        "D-040",
+        "D-045"
+      ],
+      "requirement_ids": [
+        "R-03",
+        "R-06",
+        "R-15"
+      ],
+      "source": "agent"
+    },
+    {
+      "id": "Q-07",
+      "priority": "blocker",
+      "topic": "business_rules",
+      "question": "Что является приоритетным методом подтверждения и каков алгоритм выбора между SMS и биометрией?",
+      "options": [
+        "Всегда биометрия, если настроена в приложении; иначе — SMS",
+        "Всегда SMS; биометрия — по выбору пользователя в настройках",
+        "Зависит от суммы: свыше 100 000 ₸ — только SMS"
+      ],
+      "default": "Биометрия является приоритетной, если она активирована в профиле клиента; SMS используется как резервный метод",
+      "why": "Разработчику нужен четкий алгоритм (if-else) для вызова соответствующих сервисов подтверждения.",
+      "finding_ids": [
+        "D-007"
+      ],
+      "requirement_ids": [
+        "R-06"
+      ],
+      "source": "agent"
+    },
+    {
+      "id": "Q-08",
+      "priority": "test",
+      "topic": "ui",
+      "question": "Какие дополнительные поля должны отображаться на экране подтверждения (FR-04)?",
+      "options": [
+        "Наименование банка получателя и маскированный номер карты/счета",
+        "Только имя получателя и сумма",
+        "Имя, банк, сумма, комиссия и итоговая сумма к списанию"
+      ],
+      "default": "Имя Получателя, Банк получателя, Сумма перевода, Комиссия, Итого к списанию",
+      "why": "Использование «и т.д.» в требованиях к интерфейсу не позволяет спроектировать макеты и провести приёмку UI.",
+      "finding_ids": [
+        "D-006"
+      ],
+      "requirement_ids": [
+        "R-05"
+      ],
+      "source": "agent"
+    },
+    {
+      "id": "Q-09",
+      "priority": "test",
+      "topic": "business_rules",
+      "question": "Что должна выводить система, если у получателя есть счета в нескольких банках?",
+      "options": [
+        "Показывать список банков для выбора пользователем",
+        "Выбирать банк, где открыт «счет по умолчанию»",
+        "Выдавать ошибку выбора"
+      ],
+      "default": "Использовать банк, где установлен признак «счет по умолчанию» через центральный узел (СБП/аналог); если не установлен — предоставить выбор отправителю",
+      "why": "Сценарий выбора банка критичен для UX и логики интеграционного запроса.",
+      "finding_ids": [
+        "D-004"
+      ],
+      "requirement_ids": [
+        "R-03"
+      ],
+      "source": "agent"
+    },
+    {
+      "id": "Q-10",
+      "priority": "test",
+      "topic": "process",
+      "question": "Каковы параметры политики повторов (Retry Policy) при недоступности банка-получателя?",
+      "options": [
+        "3 попытки с интервалом 30 секунд",
+        "5 попыток с экспоненциальной задержкой",
+        "Повторы в течение 24 часов до успеха или ручной отмены"
+      ],
+      "default": "3 попытки с интервалом 1 минута, после чего перевод переходит в статус «Ошибка» с уведомлением отправителя",
+      "why": "Неопределенность алгоритма повторов мешает реализации фоновых задач и тестированию отказоустойчивости.",
+      "finding_ids": [
+        "D-009"
+      ],
+      "requirement_ids": [
+        "R-07"
+      ],
+      "source": "agent"
+    },
+    {
+      "id": "Q-11",
+      "priority": "test",
+      "topic": "ui",
+      "question": "Какой состав данных должен содержаться в push-уведомлениях?",
+      "options": [
+        "«Перевод выполнен»",
+        "«Сумма ₸ отправлена/получена от Имя О.»",
+        "«Сумма, Дата, Имя и остаток по счету»"
+      ],
+      "default": "Отправителю: «Перевод {amount} ₸ для {имя_получателя} выполнен». Получателю: «Зачисление {amount} ₸ от {имя_отправителя}»",
+      "why": "Отсутствие шаблона уведомлений делает невозможным настройку сервиса уведомлений.",
+      "finding_ids": [
+        "D-017"
+      ],
+      "requirement_ids": [
+        "R-11"
+      ],
+      "source": "agent"
+    },
+    {
+      "id": "Q-12",
+      "priority": "test",
+      "topic": "business_rules",
+      "question": "Как рассчитывается суточный лимит и период доступности сервиса?",
+      "options": [
+        "За календарные сутки (00:00-23:59) и календарный месяц",
+        "Скользящее окно 24 часа и плавающий месяц",
+        "За сутки по часовому поясу сервера"
+      ],
+      "default": "Календарные сутки (00:00-23:59) по времени Алматы (UTC+5)",
+      "why": "Без определения временных границ невозможно корректно реализовать счетчики лимитов и отчеты по SLA.",
+      "finding_ids": [
+        "D-020",
+        "D-034"
+      ],
+      "requirement_ids": [
+        "R-13",
+        "R-23"
+      ],
+      "source": "agent"
+    },
+    {
+      "id": "Q-13",
+      "priority": "test",
+      "topic": "data",
+      "question": "В каком формате API должен принимать и валидировать номер телефона?",
+      "options": [
+        "Только цифры без знака + (например, 7701...) (11 знаков)",
+        "Международный формат E.164 (например, +7701...)",
+        "Любой строковый ввод с очисткой на стороне бэкенда"
+      ],
+      "default": "Формат E.164 с обязательным знаком «+» и кодом страны",
+      "why": "Отсутствие маски и формата приведет к несовместимости данных между мобильным приложением и платежным шлюзом.",
+      "finding_ids": [
+        "D-024"
+      ],
+      "requirement_ids": [
+        "R-15"
+      ],
+      "source": "agent"
+    },
+    {
+      "id": "Q-14",
+      "priority": "clarify",
+      "topic": "business_rules",
+      "question": "Как именно будет рассчитываться доля в 30% для оценки успеха цели квартала?",
+      "options": [
+        "По количеству транзакций от всех переводов физлиц",
+        "По объему (сумме) транзакций",
+        "По количеству уникальных пользователей, совершивших перевод"
+      ],
+      "default": "По количеству транзакций от общего числа межбанковских переводов физических лиц за последний месяц квартала",
+      "why": "Бизнес-цель должна быть измеримой для оценки эффективности внедрения функционала.",
+      "finding_ids": [
+        "D-003"
+      ],
+      "requirement_ids": [
+        "R-01"
+      ],
+      "source": "agent"
+    },
+    {
+      "id": "Q-15",
+      "priority": "clarify",
+      "topic": "business_rules",
+      "question": "Действительно ли для данного типа переводов отсутствуют месячные лимиты?",
+      "options": [
+        "Да, ограничений на месяц нет",
+        "Нет, необходимо установить лимит (например, 5 000 000 ₸)",
+        "Ограничения накладываются только на стороне AML"
+      ],
+      "default": "Установить лимит 5 000 000 ₸ в месяц для соответствия антифрод-политике банка",
+      "why": "Полное отсутствие лимитов может противоречить требованиям безопасности и регулятора.",
+      "finding_ids": [
+        "D-022"
+      ],
+      "requirement_ids": [
+        "R-14"
+      ],
+      "source": "agent"
+    }
+  ],
+  "answers": [],
+  "quality_gate": {
+    "checks": [
+      {
+        "code": "G1",
+        "title": "Каждое выделенное требование проверено по всем критериям",
+        "status": "PASS",
+        "detail": "27 из 27"
+      },
+      {
+        "code": "G2",
+        "title": "Цитаты нарезки найдены в документе",
+        "status": "PASS",
+        "detail": "27 из 27 (дословно: 27, по строкам или приближённо: 0); не найденные в тексте отброшены при нарезке"
+      },
+      {
+        "code": "G3",
+        "title": "Каждое нарушение ссылается на конкретное место документа",
+        "status": "PASS",
+        "detail": "с дословной цитатой: 46 из 46; привязаны только к месту требования: 0; без места: 0"
+      },
+      {
+        "code": "G4",
+        "title": "Для каждого требования с дефектами предложена исправленная формулировка",
+        "status": "PASS",
+        "detail": "25 из 25"
+      },
+      {
+        "code": "G5",
+        "title": "Набор оценён по всем критериям ISO 29148 п. 5.2.6 и IEEE 830 п. 4.3",
+        "status": "PASS",
+        "detail": "все оценены"
+      },
+      {
+        "code": "G6",
+        "title": "Покрытие НФТ оценено по всем категориям, включая безопасность",
+        "status": "PASS",
+        "detail": "8 из 8 категорий"
+      },
+      {
+        "code": "G7",
+        "title": "Все нарушения прошли самопроверку",
+        "status": "PASS",
+        "detail": "без вердикта: 0 из 46"
+      },
+      {
+        "code": "G8",
+        "title": "Уточняющие вопросы к автору покрывают критичные и существенные нарушения",
+        "status": "PASS",
+        "detail": "вопросов: 15 (блокируют разработку: 7); критичных покрыто 6 из 6, существенных — 14 из 14"
+      },
+      {
+        "code": "G9",
+        "title": "Аналитические этапы выполнены основными моделями",
+        "status": "PASS",
+        "detail": "облегчёнными моделями: 0 из 9 запросов"
+      },
+      {
+        "code": "G10",
+        "title": "Документ проверен на prompt-инъекции и скрытый текст",
+        "status": "PASS",
+        "detail": "не обнаружено"
+      }
+    ],
+    "repair_rounds": 1
+  },
+  "baseline_comparison": null,
+  "heuristic_signals": [
+    {
+      "rule": "empty_cell",
+      "criterion": "CMP",
+      "message": "Пустое значение в таблице («—» или пустая ячейка)",
+      "start": 8,
+      "end": 8,
+      "matches": [
+        "1 из 2 ячеек"
+      ]
+    },
+    {
+      "rule": "vague",
+      "criterion": "UNA",
+      "message": "Размытый или субъективный термин (ISO 29148 §5.2.7)",
+      "start": 14,
+      "end": 14,
+      "matches": [
+        "быстро"
+      ]
+    },
+    {
+      "rule": "universal",
+      "criterion": "VER",
+      "message": "Неограниченный квантор (проверить «всегда/любой» невозможно)",
+      "start": 14,
+      "end": 14,
+      "matches": [
+        "любого"
+      ]
+    },
+    {
+      "rule": "open_list",
+      "criterion": "CMP",
+      "message": "Открытый перечень («и т. д.», «и далее»)",
+      "start": 28,
+      "end": 28,
+      "matches": [
+        "и т.д."
+      ]
+    },
+    {
+      "rule": "vague",
+      "criterion": "UNA",
+      "message": "Размытый или субъективный термин (ISO 29148 §5.2.7)",
+      "start": 29,
+      "end": 29,
+      "matches": [
+        "по возможности"
+      ]
+    },
+    {
+      "rule": "vague",
+      "criterion": "UNA",
+      "message": "Размытый или субъективный термин (ISO 29148 §5.2.7)",
+      "start": 30,
+      "end": 30,
+      "matches": [
+        "быстро"
+      ]
+    },
+    {
+      "rule": "optional",
+      "criterion": "UNA",
+      "message": "Необязательная модальность («может», «желательно»)",
+      "start": 31,
+      "end": 31,
+      "matches": [
+        "может"
+      ]
+    },
+    {
+      "rule": "vague",
+      "criterion": "UNA",
+      "message": "Размытый или субъективный термин (ISO 29148 §5.2.7)",
+      "start": 63,
+      "end": 63,
+      "matches": [
+        "быстро",
+        "надёжно"
+      ]
+    }
+  ],
+  "uncovered_lines": [
+    7,
+    8,
+    9,
+    10,
+    19,
+    20,
+    21,
+    54
+  ],
+  "warnings": []
+}
